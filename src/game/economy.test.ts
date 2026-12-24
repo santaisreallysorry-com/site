@@ -13,7 +13,7 @@ const base = (): SaveData => ({
 
 test('cost grows per level', () => {
   expect(costOf('sharperScissors', 0)).toBe(5)
-  expect(costOf('sharperScissors', 1)).toBe(10)
+  expect(costOf('sharperScissors', 1)).toBe(14)
 })
 
 test('buy deducts and raises level', () => {

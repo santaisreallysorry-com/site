@@ -7,7 +7,7 @@ import { computeStats } from '../src/game/stats'
 import type { SaveData, ShiftResult, ShiftStats, UpgradeDef, UpgradeId } from '../src/game/types'
 
 const STEP = 1 / 30
-const TAP_INTERVAL = 1 / 4
+const DEFAULT_TAPS_PER_SECOND = 4
 const AIM_OFFSET = 12
 const TREE_SECONDS = 12
 const MAX_MINUTES = 300
@@ -25,6 +25,8 @@ const MILESTONES: UpgradeId[] = [
 ]
 const CANE_NODES = UPGRADES.filter((u) => u.currency === 'canes')
 const CANE_LEVELS_TOTAL = CANE_NODES.reduce((sum, u) => sum + u.maxLevel, 0)
+const COCOA_NODES = UPGRADES.filter((u) => u.branch === 'cocoa')
+const COCOA_LEVELS_TOTAL = COCOA_NODES.reduce((sum, u) => sum + u.maxLevel, 0)
 
 interface RunResult {
   seed: number
@@ -38,22 +40,50 @@ interface RunResult {
   sleighShifts: number
   earlyPurchases: number
   caneLevels: number
+  cocoaLevels: number
+  sugarRush: number
+  marshmallows: number
+  firstShiftSeconds: number
   averageShiftSeconds: number
   lateShiftSeconds: number
   longestShiftSeconds: number
+  lateFloor: number
+  lateRush: number
+}
+
+interface PlayedShift extends ShiftResult {
+  floor: number
+  rush: number
+}
+
+function readTapsPerSecond(): number {
+  const arg = process.argv.find((a) => a.startsWith('--taps='))
+  if (!arg) return DEFAULT_TAPS_PER_SECOND
+  const value = Number(arg.slice('--taps='.length))
+  if (!Number.isFinite(value) || value <= 0) {
+    console.error(`Ignoring ${arg}, using ${DEFAULT_TAPS_PER_SECOND} taps a second`)
+    return DEFAULT_TAPS_PER_SECOND
+  }
+  return value
 }
 
 const verbose = process.argv.includes('--verbose')
+const tapsPerSecond = readTapsPerSecond()
+const tapInterval = 1 / tapsPerSecond
 
-function playShift(stats: ShiftStats, rng: Rng, aim: Rng): ShiftResult {
+function playShift(stats: ShiftStats, rng: Rng, aim: Rng): PlayedShift {
   const shift = createShift(stats, rng)
   const { state } = shift
   let tapTimer = 0
+  let steps = 0
+  let floorSum = 0
   while (!state.over && state.time < MAX_SHIFT_SECONDS) {
     shift.step(STEP)
+    steps += 1
+    floorSum += state.presents.length
     tapTimer += STEP
-    while (tapTimer >= TAP_INTERVAL && !state.over) {
-      tapTimer -= TAP_INTERVAL
+    while (tapTimer >= tapInterval && !state.over) {
+      tapTimer -= tapInterval
       let target = state.presents[0]
       for (const p of state.presents) {
         if (p.wrapNeeded - p.wrap < target.wrapNeeded - target.wrap) target = p
@@ -64,7 +94,14 @@ function playShift(stats: ShiftStats, rng: Rng, aim: Rng): ShiftResult {
       shift.tap(target.x + dx, target.y + dy)
     }
   }
-  return { cheer: state.cheer, canes: state.canes, wrapped: state.wrapped, seconds: state.time }
+  return {
+    cheer: state.cheer,
+    canes: state.canes,
+    wrapped: state.wrapped,
+    seconds: state.time,
+    floor: steps > 0 ? floorSum / steps : 0,
+    rush: state.rush,
+  }
 }
 
 function cheapestBuyable(save: SaveData): UpgradeDef | undefined {
@@ -93,6 +130,8 @@ function simulate(seed: number): RunResult {
   const firstBought: Partial<Record<UpgradeId, number>> = {}
   const shiftSeconds: number[] = []
   const shiftCheer: number[] = []
+  const shiftFloor: number[] = []
+  const shiftRush: number[] = []
   let save = newSave()
   let seconds = 0
   let shifts = 0
@@ -111,6 +150,8 @@ function simulate(seed: number): RunResult {
     seconds += result.seconds + TREE_SECONDS
     shiftSeconds.push(result.seconds)
     shiftCheer.push(result.cheer)
+    shiftFloor.push(result.floor)
+    shiftRush.push(result.rush)
     save = { ...save, cheer: save.cheer + result.cheer, canes: save.canes + result.canes }
 
     const hadReindeer = levelOf(save.levels, 'reindeerReady') >= 1
@@ -157,9 +198,15 @@ function simulate(seed: number): RunResult {
     sleighShifts,
     earlyPurchases,
     caneLevels: CANE_NODES.reduce((sum, u) => sum + levelOf(save.levels, u.id), 0),
+    cocoaLevels: COCOA_NODES.reduce((sum, u) => sum + levelOf(save.levels, u.id), 0),
+    sugarRush: levelOf(save.levels, 'sugarRush'),
+    marshmallows: levelOf(save.levels, 'marshmallows'),
+    firstShiftSeconds: shiftSeconds[0] ?? 0,
     averageShiftSeconds: average(shiftSeconds),
     lateShiftSeconds: average(shiftSeconds.slice(-REPORT_EVERY)),
     longestShiftSeconds: Math.max(...shiftSeconds),
+    lateFloor: average(shiftFloor.slice(-REPORT_EVERY)),
+    lateRush: average(shiftRush.slice(-REPORT_EVERY)),
   }
 }
 
@@ -181,11 +228,20 @@ function report(r: RunResult): void {
       `Candy Cane node levels ${r.caneLevels}/${CANE_LEVELS_TOTAL}`,
   )
   console.log(
-    `  shift length: ${r.averageShiftSeconds.toFixed(0)}s average, ` +
+    `  Cocoa branch levels ${r.cocoaLevels}/${COCOA_LEVELS_TOTAL}, ` +
+      `sugarRush ${r.sugarRush}, marshmallows ${r.marshmallows}`,
+  )
+  console.log(
+    `  shift length: ${r.firstShiftSeconds.toFixed(1)}s first, ${r.averageShiftSeconds.toFixed(0)}s average, ` +
       `${r.lateShiftSeconds.toFixed(0)}s over the last ${REPORT_EVERY}, ${r.longestShiftSeconds.toFixed(0)}s longest`,
+  )
+  console.log(
+    `  last ${REPORT_EVERY} shifts: ${r.lateFloor.toFixed(1)} presents on the floor on average, ` +
+      `rush x${r.lateRush.toFixed(1)} at the end of a shift`,
   )
 }
 
+console.log(`${tapsPerSecond} taps a second`)
 const results = SEEDS.map(simulate)
 for (const r of results) report(r)
 console.log(`average: ${average(results.map((r) => r.minutes)).toFixed(1)} minutes across ${results.length} seeds`)

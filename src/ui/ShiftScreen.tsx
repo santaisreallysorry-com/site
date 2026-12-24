@@ -12,12 +12,13 @@ const HUD_INTERVAL = 0.1
 const END_DELAY_MS = 600
 const MAX_FRAME_SECONDS = 0.1
 
-const EMPTY_HUD: HudData = { energy: 1, maxEnergy: 1, cheer: 0, canes: 0, wrapped: 0 }
+const EMPTY_HUD: HudData = { energy: 1, maxEnergy: 1, rush: 1, cheer: 0, canes: 0, wrapped: 0 }
 
 function snapshot(state: ShiftState): HudData {
   return {
     energy: state.energy,
     maxEnergy: state.maxEnergy,
+    rush: state.rush,
     cheer: state.cheer,
     canes: state.canes,
     wrapped: state.wrapped,

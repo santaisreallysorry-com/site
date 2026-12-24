@@ -4,7 +4,7 @@ import { mulberry32 } from './rng'
 import { BASE_STATS } from './data/baseStats'
 import type { Shift, ShiftStats } from './types'
 
-const stats = (o: Partial<ShiftStats> = {}): ShiftStats => ({ ...BASE_STATS, ...o })
+const stats = (o: Partial<ShiftStats> = {}): ShiftStats => ({ ...BASE_STATS, rushSeconds: Infinity, ...o })
 const quiet = (o: Partial<ShiftStats> = {}) => stats({ spawnInterval: 1e9, ...o })
 const place = (s: Shift, x = 100, y = 100) => {
   const p = s.state.presents[0]
@@ -133,7 +133,7 @@ test('zero kind weights fall back to small boxes', () => {
 test('kind weights choose the present kind', () => {
   const kindWeights = { small: 0, medium: 0, large: 0, golden: 4, cocoa: 0, awkward: 0 }
   const s = createShift(stats({ kindWeights }), mulberry32(1))
-  expect(s.state.presents.every((p) => p.kind === 'golden' && p.size === 40 && p.wrapNeeded === 30)).toBe(true)
+  expect(s.state.presents.every((p) => p.kind === 'golden' && p.size === 40 && p.wrapNeeded === 500)).toBe(true)
 })
 test('double hit applies twice', () => {
   const s = createShift(quiet({ doubleChance: 1 }), mulberry32(1))
@@ -168,10 +168,10 @@ test('cocoa present restores energy and pays no cheer', () => {
   Object.assign(p, { kind: 'cocoa', wrapNeeded: 1 })
   s.state.energy = 50
   s.tap(100, 100)
-  expect(s.state.energy).toBe(55)
+  expect(s.state.energy).toBe(64)
   expect(s.state.cheer).toBe(0)
   expect(s.state.wrapped).toBe(1)
-  expect(s.state.effects.find((e) => e.kind === 'text')?.text).toBe('+6⚡')
+  expect(s.state.effects.find((e) => e.kind === 'text')?.text).toBe('+15⚡')
 })
 test('energy from a pop never exceeds the maximum', () => {
   const s = createShift(quiet({ wrapPower: 3, energyOnWrap: 50 }), mulberry32(1))
@@ -285,4 +285,134 @@ test('same seed gives the same shift', () => {
     return s.state
   }
   expect(run()).toEqual(run())
+})
+
+const popAll = (o: Partial<ShiftStats>) => {
+  const s = createShift(
+    stats({ energyOnWrap: 5, spawnInterval: 0.25, fieldCap: 30, wrapPower: 1e6, zoneSize: 2000, ...o }),
+    mulberry32(3),
+  )
+  let sinceTap = 0
+  while (!s.state.over && s.state.time < 300) {
+    s.step(1 / 30)
+    sinceTap += 1 / 30
+    if (sinceTap >= 0.25) {
+      sinceTap -= 0.25
+      s.tap(FIELD_W / 2, FIELD_H / 2)
+    }
+  }
+  return s.state
+}
+
+test('rush starts at one and grows with shift time', () => {
+  const s = createShift(quiet({ rushSeconds: 10, drainPerSec: 0 }), mulberry32(1))
+  expect(s.state.rush).toBe(1)
+  for (let i = 0; i < 50; i++) s.step(0.1)
+  expect(s.state.rush).toBeCloseTo(1.5)
+  for (let i = 0; i < 50; i++) s.step(0.1)
+  expect(s.state.rush).toBeCloseTo(2)
+})
+test('rush stays at one when rush seconds is not a positive number', () => {
+  for (const rushSeconds of [Infinity, 0, -5, NaN]) {
+    const s = createShift(quiet({ rushSeconds, drainPerSec: 0 }), mulberry32(1))
+    for (let i = 0; i < 50; i++) s.step(0.1)
+    expect(s.state.rush).toBe(1)
+  }
+})
+test('drain scales with rush and tap cost does not', () => {
+  const s = createShift(quiet({ rushSeconds: 10 }), mulberry32(1))
+  s.step(0.1)
+  expect(s.state.rush).toBeCloseTo(1.01)
+  expect(s.state.energy).toBeCloseTo(100 - 5 * 1.01 * 0.1)
+  s.state.time = 20
+  s.state.energy = 50
+  s.step(0.1)
+  expect(s.state.rush).toBeCloseTo(3.01)
+  expect(s.state.energy).toBeCloseTo(50 - 5 * 3.01 * 0.1)
+  const before = s.state.energy
+  s.tap(300, 400)
+  expect(s.state.energy).toBeCloseTo(before - 1)
+})
+test('opening presents have value one', () => {
+  const s = createShift(stats({ rushSeconds: 10, startPresents: 3 }), mulberry32(1))
+  expect(s.state.presents).toHaveLength(6)
+  expect(s.state.presents.every((p) => p.value === 1 && p.wrapNeeded === 3)).toBe(true)
+})
+test('a present spawned later needs more wrap and pays more cheer', () => {
+  const s = createShift(stats({ rushSeconds: 10, spawnInterval: 19.95, drainPerSec: 0, wrapPower: 8 }), mulberry32(1))
+  for (let i = 0; i < 200; i++) s.step(0.1)
+  expect(s.state.presents).toHaveLength(4)
+  const [early, , , late] = s.state.presents
+  expect(early.value).toBe(1)
+  expect(early.wrapNeeded).toBe(3)
+  expect(late.value).toBeCloseTo(3)
+  expect(late.wrapNeeded).toBe(9)
+  s.state.presents = [early, late]
+  Object.assign(early, { x: 60, y: 100, vx: 0, vy: 0 })
+  Object.assign(late, { x: 300, y: 400, vx: 0, vy: 0 })
+  s.tap(60, 100)
+  expect(s.state.cheer).toBe(1)
+  s.tap(300, 400)
+  expect(s.state.presents).toEqual([late])
+  expect(s.state.cheer).toBe(1)
+  s.tap(300, 400)
+  expect(s.state.presents).toHaveLength(0)
+  expect(s.state.cheer).toBe(4)
+})
+test('value multiplies with the cheer multiplier and bulk bonus', () => {
+  const s = createShift(
+    stats({ rushSeconds: 10, spawnInterval: 19.95, drainPerSec: 0, wrapPower: 9, cheerMult: 1.5, bulkPerPresent: 0.5, bulkCap: 1 }),
+    mulberry32(1),
+  )
+  for (let i = 0; i < 200; i++) s.step(0.1)
+  const late = s.state.presents[3]
+  s.state.presents = [late]
+  Object.assign(late, { x: 100, y: 100, vx: 0, vy: 0 })
+  s.state.wrapped = 4
+  s.tap(100, 100)
+  expect(s.state.cheer).toBe(9)
+})
+test('cocoa present energy does not scale with rush', () => {
+  const kindWeights = { small: 0, medium: 0, large: 0, golden: 0, cocoa: 1, awkward: 0 }
+  const s = createShift(
+    stats({ rushSeconds: 10, spawnInterval: 19.95, drainPerSec: 0, wrapPower: 60, kindWeights }),
+    mulberry32(1),
+  )
+  for (let i = 0; i < 200; i++) s.step(0.1)
+  const late = s.state.presents[3]
+  expect(late.kind).toBe('cocoa')
+  expect(late.wrapNeeded).toBe(60)
+  s.state.presents = [late]
+  Object.assign(late, { x: 100, y: 100, vx: 0, vy: 0 })
+  s.state.energy = 50
+  s.tap(100, 100)
+  expect(s.state.presents).toHaveLength(0)
+  expect(s.state.energy).toBe(64)
+  expect(s.state.cheer).toBe(0)
+})
+test('ribbon burst uses the rush-scaled wrap of the popped present', () => {
+  const s = createShift(
+    stats({ rushSeconds: 10, spawnInterval: 19.95, drainPerSec: 0, wrapPower: 9, ribbonFraction: 0.5, ribbonRadius: 90 }),
+    mulberry32(1),
+  )
+  for (let i = 0; i < 200; i++) s.step(0.1)
+  const [neighbour, , , late] = s.state.presents
+  s.state.presents = [late, neighbour]
+  Object.assign(late, { x: 100, y: 100, vx: 0, vy: 0 })
+  Object.assign(neighbour, { x: 180, y: 100, vx: 0, vy: 0, wrapNeeded: 100, wrap: 0 })
+  s.tap(80, 100)
+  expect(s.state.presents).toEqual([neighbour])
+  expect(neighbour.wrap).toBeCloseTo(4.5)
+})
+test('a shift with strong energy gain on wrap still ends because of rush', () => {
+  const state = popAll({ rushSeconds: 15 })
+  expect(state.over).toBe(true)
+  expect(state.time).toBeLessThan(120)
+  expect(state.wrapped).toBeGreaterThan(100)
+  expect(state.rush).toBeGreaterThan(3)
+})
+test('the same shift without rush outlasts the time limit', () => {
+  const state = popAll({ rushSeconds: Infinity })
+  expect(state.over).toBe(false)
+  expect(state.energy).toBeGreaterThan(50)
 })

@@ -10,8 +10,16 @@
   padding: 10px 10px 8px;
 }
 
+.hud-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .hud-energy {
   position: relative;
+  flex: 1 1 0;
+  min-width: 0;
   height: 34px;
   border-radius: 17px;
   background: rgba(0, 0, 0, 0.4);
@@ -57,13 +65,33 @@
   font-variant-numeric: tabular-nums;
 }
 
+.hud-rush {
+  flex: none;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  background: var(--panel);
+  border-radius: 17px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hud-rush-value {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
 .hud-counters {
   display: flex;
   gap: 8px;
 }
 
 .hud-counter {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-width: 0;
   height: 44px;
   display: flex;

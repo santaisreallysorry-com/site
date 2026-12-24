@@ -1,3 +1,4 @@
+import { BASE_STATS } from './data/baseStats'
 import { UPGRADE_BY_ID } from './data/upgrades'
 import type { Levels, ShiftStats, UpgradeId } from './types'
 
@@ -31,7 +32,7 @@ export function computeStats(levels: Levels): ShiftStats {
     spillFraction: pick(SPILL, lv('paperSpill')),
     spillMargin: 30,
     echoFraction: pick(ECHO, lv('echoWrap')),
-    energyOnWrap: lv('sugarRush'),
+    energyOnWrap: 0.5 * lv('sugarRush'),
     secondWindFraction: pick(SECOND_WIND, lv('secondWind')),
     cheerMult: 1 + 0.15 * lv('giftTags'),
     bulkPerPresent: lv('bulkOrder') > 0 ? 0.01 : 0,
@@ -51,5 +52,6 @@ export function computeStats(levels: Levels): ShiftStats {
     ribbonFraction: pick(RIBBON, lv('ribbonBurst')),
     ribbonRadius: 90 * (1 + 0.25 * lv('chainRibbons')),
     startPresents: 3 * lv('nightShift'),
+    rushSeconds: BASE_STATS.rushSeconds,
   }
 }

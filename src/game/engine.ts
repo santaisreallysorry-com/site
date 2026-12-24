@@ -26,6 +26,7 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
     time: 0,
     energy: stats.maxEnergy,
     maxEnergy: stats.maxEnergy,
+    rush: 1,
     presents: [],
     zone: null,
     cheer: 0,
@@ -39,6 +40,7 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
   const helperCount = Math.max(0, Math.floor(stats.helperCount) || 0)
   const helperInterval = Math.max(stats.helperInterval, MIN_INTERVAL)
   const spawnInterval = Math.max(stats.spawnInterval, MIN_INTERVAL)
+  const rushSeconds = stats.rushSeconds > 0 ? stats.rushSeconds : Infinity
   const helperTimers = Array.from({ length: helperCount }, (_, i) => (i / helperCount) * helperInterval)
   let spawnTimer = 0
   let nextId = 1
@@ -61,7 +63,7 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
     return 'small'
   }
 
-  const spawn = () => {
+  const spawn = (value: number) => {
     const def = PRESENTS[pickKind()]
     const half = def.size / 2
     const x = half + rng() * (FIELD_W - def.size)
@@ -76,8 +78,9 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       size: def.size,
-      wrapNeeded: def.wrapNeeded,
+      wrapNeeded: Math.round(def.wrapNeeded * value),
       wrap: 0,
+      value,
     })
   }
 
@@ -86,7 +89,7 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
     const parts: string[] = []
     if (def.cheer > 0) {
       const bulk = 1 + Math.min(stats.bulkCap, stats.bulkPerPresent * state.wrapped)
-      const gain = Math.max(1, Math.round(def.cheer * stats.cheerMult * bulk))
+      const gain = Math.max(1, Math.round(def.cheer * popped.value * stats.cheerMult * bulk))
       state.cheer += gain
       parts.push(`+${gain}`)
     }
@@ -175,12 +178,13 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
     if (!(rawDt > 0)) return
     const dt = Math.min(rawDt, MAX_DT)
     state.time += dt
-    state.energy -= stats.drainPerSec * dt
+    state.rush = 1 + state.time / rushSeconds
+    state.energy -= stats.drainPerSec * state.rush * dt
     for (const p of state.presents) move(p, dt)
     spawnTimer += dt
     while (spawnTimer >= spawnInterval) {
       spawnTimer -= spawnInterval
-      if (state.presents.length < stats.fieldCap) spawn()
+      if (state.presents.length < stats.fieldCap) spawn(state.rush)
     }
     for (let i = 0; i < helperTimers.length; i++) {
       helperTimers[i] += dt
@@ -198,7 +202,7 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
   }
 
   const initial = Math.min(stats.fieldCap, 3 + stats.startPresents)
-  for (let i = 0; i < initial; i++) spawn()
+  for (let i = 0; i < initial; i++) spawn(1)
 
   return { state, step, tap }
 }

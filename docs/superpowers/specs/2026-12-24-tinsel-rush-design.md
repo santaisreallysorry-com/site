@@ -35,7 +35,8 @@ Vite, React, TypeScript, Zustand for app state, Vitest for logic tests, a GitHub
 - Tapping moves the square wrapping zone so it is centred on the tap, then applies one burst of wrap power to every present overlapping the zone. Nothing wraps between taps.
 - Cocoa energy starts full, drains at a steady rate, and each tap costs a little more. The shift ends when it reaches zero.
 - When `wrap >= wrapNeeded` the present pops, pays its Cheer, and may trigger upgrade effects.
-- The HUD shows the energy bar, Cheer earned this shift and presents wrapped.
+- A rush builds during the shift: `rush = 1 + time / 15`. Energy drain is multiplied by it, and each new present's wrap needed and Cheer are multiplied by the rush at the moment it appears. Every shift therefore ends, and lasting longer pays more.
+- The HUD shows the energy bar, the rush, Cheer earned this shift and presents wrapped.
 
 Base values before upgrades, all tunable in data:
 
@@ -54,11 +55,11 @@ Base values before upgrades, all tunable in data:
 | Kind | Wrap needed | Pays | Available |
 |---|---|---|---|
 | Small box | 3 | 1 Cheer | From the start |
-| Medium box | 12 | 5 Cheer | Tree unlock |
-| Large box | 40 | 20 Cheer | Tree unlock |
-| Golden present | 30 | 60 Cheer | Tree unlock, rare |
-| Cocoa present | 10 | Restores 15 energy | Tree unlock, rare |
-| Awkward gift | 150 | 120 Cheer | Tree unlock, rare |
+| Medium box | 36 | 13 Cheer | Tree unlock |
+| Large box | 240 | 100 Cheer | Tree unlock |
+| Golden present | 500 | 500 Cheer | Tree unlock, rare |
+| Cocoa present | 20 | Restores 15 energy | Tree unlock, rare |
+| Awkward gift | 1500 | 680 Cheer | Tree unlock, rare |
 
 Each kind has its own colour and size. Any present can drop a Candy Cane once the Candy Cane node is owned, with the chance set by its level.
 
@@ -87,7 +88,7 @@ The root node, Workshop Key, is owned from the start.
 | Cocoa | Bigger Mug | 8 | +20 max energy |
 | Cocoa | Marshmallows | 6 | −8% energy drain |
 | Cocoa | Light Touch | 4 | −15% tap cost |
-| Cocoa | Sugar Rush | 5 | Wrapping a present restores 1/2/3/4/5 energy |
+| Cocoa | Sugar Rush | 5 | Wrapping a present restores 0.5 energy per level |
 | Cocoa | Second Wind | 2 | Once per shift, hitting zero refills 25/50% |
 | Cocoa | Cocoa Presents | 1 | Unlocks cocoa presents |
 | Workshop | Faster Conveyor | 8 | −10% spawn interval |

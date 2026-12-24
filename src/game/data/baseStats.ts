@@ -27,4 +27,5 @@ export const BASE_STATS: ShiftStats = {
   ribbonFraction: 0,
   ribbonRadius: 90,
   startPresents: 0,
+  rushSeconds: 15,
 }

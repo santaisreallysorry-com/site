@@ -12,7 +12,7 @@ test('scissors and tape combine', () => {
 })
 
 test('sugar rush restores energy per level', () => {
-  expect(computeStats({ sugarRush: 3 }).energyOnWrap).toBe(3)
+  expect(computeStats({ sugarRush: 3 }).energyOnWrap).toBe(1.5)
 })
 
 test('unlocks add present kinds', () => {
@@ -51,4 +51,11 @@ test('every stat is a finite number at max levels', () => {
     expect(Number.isFinite(v)).toBe(true)
   }
   expect(kindWeights).toEqual({ small: 10, medium: 6, large: 3, golden: 0.3 * 3, cocoa: 0.6, awkward: 0.4 })
+})
+
+test('rush seconds pass through from the base stats at any level', () => {
+  const all = Object.fromEntries(UPGRADES.map(u => [u.id, u.maxLevel]))
+  expect(computeStats({}).rushSeconds).toBe(BASE_STATS.rushSeconds)
+  expect(computeStats(all).rushSeconds).toBe(BASE_STATS.rushSeconds)
+  expect(BASE_STATS.rushSeconds).toBeGreaterThan(0)
 })
