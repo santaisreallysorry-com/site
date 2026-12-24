@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { buy } from '../game/economy'
 import { clearSave, loadSave, newSave, writeSave } from '../game/save'
 import type { SaveData, Screen, ShiftResult, UpgradeId } from '../game/types'
+import { toWinRecord } from '../game/winCode'
 
 interface Store {
   save: SaveData
@@ -43,7 +44,7 @@ export const useStore = create<Store>((set, get) => ({
     let save = buy(prev, id)
     if (save === prev) return
     const justWon = id === 'loadTheSleigh' && !prev.won
-    if (justWon) save = { ...save, won: true }
+    if (justWon) save = { ...save, won: true, win: toWinRecord(prev.stats) }
     writeSave(save)
     set(justWon ? { save, screen: 'win' } : { save })
   },

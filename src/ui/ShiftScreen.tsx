@@ -13,6 +13,14 @@ const HUD_INTERVAL = 0.1
 const END_DELAY_MS = 600
 const MAX_FRAME_SECONDS = 0.1
 
+type DevWindow = Window & { __shift?: Shift; __speed?: number }
+
+function devSpeed(): number {
+  if (!import.meta.env.DEV) return 1
+  const speed = (window as DevWindow).__speed
+  return typeof speed === 'number' && speed > 0 ? speed : 1
+}
+
 const EMPTY_HUD: HudData = { energy: 1, maxEnergy: 1, rush: 1, cheer: 0, canes: 0, wrapped: 0 }
 
 function snapshot(state: ShiftState): HudData {
@@ -49,7 +57,7 @@ export default function ShiftScreen() {
     const stats = computeStats(useStore.getState().save.levels)
     const shift = createShift(stats, mulberry32(Date.now()))
     shiftRef.current = shift
-    if (import.meta.env.DEV) (window as unknown as { __shift?: Shift }).__shift = shift
+    if (import.meta.env.DEV) (window as DevWindow).__shift = shift
     setHud(snapshot(shift.state))
 
     let ending = false
@@ -99,8 +107,14 @@ export default function ShiftScreen() {
       frameRef.current = requestAnimationFrame(frame)
       const elapsed = lastTime === undefined ? 0 : Math.max(0, (now - lastTime) / 1000)
       lastTime = now
-      const state = shift.state
-      if (!state.over && elapsed > 0 && !pausedRef.current) shift.step(Math.min(MAX_FRAME_SECONDS, elapsed))
+      if (!pausedRef.current) {
+        let remaining = Math.min(MAX_FRAME_SECONDS, elapsed) * devSpeed()
+        while (remaining > 0 && !shift.state.over) {
+          const dt = Math.min(MAX_FRAME_SECONDS, remaining)
+          shift.step(dt)
+          remaining -= dt
+        }
+      }
       draw()
       if (ending) return
       if (shift.state.over) {

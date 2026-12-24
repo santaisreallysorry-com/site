@@ -410,3 +410,100 @@
     min-height: 0;
   }
 }
+
+button.title-badge {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.win-phone {
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.win-claim {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+
+.win-claim-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  background: var(--bg-2);
+  border: 2px solid var(--gold);
+  border-radius: var(--radius);
+}
+
+.win-claim-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.win-claim-value {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.win-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+}
+
+.win-text-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 8px 20px;
+  text-decoration: none;
+}
+
+@media (orientation: landscape) {
+  .win-head {
+    gap: 8px;
+  }
+
+  .win-sub {
+    font-size: 15px;
+  }
+
+  .win-stat {
+    padding: 8px;
+  }
+
+  .win-stat-value {
+    font-size: 24px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 340px) {
+  .win-heading {
+    font-size: 24px;
+  }
+
+  .win-claim-cell {
+    padding: 5px 10px;
+  }
+
+  .win-claim-value {
+    font-size: 17px;
+  }
+
+  .win-code {
+    font-size: 14px;
+  }
+}

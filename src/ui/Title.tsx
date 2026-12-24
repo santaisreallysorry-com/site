@@ -30,7 +30,11 @@ export default function Title() {
         <div className="title-head">
           <h1 className="title-name">Tinsel Rush</h1>
           <p className="title-pitch">Wrap fast, earn Cheer, load the sleigh.</p>
-          {save.won && <span className="title-badge">Sleigh loaded</span>}
+          {save.won && (
+            <button type="button" className="title-badge" onClick={() => go('win')}>
+              Sleigh loaded · see score
+            </button>
+          )}
         </div>
         <ol className="title-howto">
           {HOW_TO.map((line, i) => (

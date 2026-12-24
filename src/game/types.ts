@@ -143,12 +143,19 @@ export interface Shift {
   tap(x: number, y: number): void
 }
 
+export interface WinRecord {
+  shifts: number
+  wrapped: number
+  seconds: number
+}
+
 export interface SaveData {
   version: 1
   cheer: number
   canes: number
   levels: Levels
   won: boolean
+  win?: WinRecord
   stats: { shifts: number; wrapped: number; cheerEarned: number; playSeconds: number }
 }
 

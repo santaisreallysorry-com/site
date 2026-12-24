@@ -144,6 +144,15 @@ Boundaries:
 
 One versioned JSON object in local storage: currencies, node levels, lifetime stats (shifts, presents wrapped, Cheer earned, play time), and whether the game is won. A bad or missing save starts a new game. Settings has a reset button with a confirm step.
 
+## Score code and check page
+
+- Buying Load the Sleigh freezes a win record in the save: shifts, presents wrapped and wrapping seconds at that moment. Playing on does not change it.
+- The score is the wrapping time. Lower is better.
+- The win screen shows the score, a 15-character code, the number to text, and a button that opens a pre-filled text message. The title screen's "Sleigh loaded" badge reopens the win screen.
+- The code packs the win record with a keyed checksum. `src/game/winCode.ts` encodes, decodes and checks it.
+- `check/` is a separate unlinked page. It takes a score and a code and reports legit, mismatch or invalid, shows the record inside the code, warns about implausibly fast runs, and remembers codes already checked on that device.
+- The checksum key ships in the client, so this stops made-up scores but not someone who reads the source.
+
 ## Testing
 
 - Vitest for `stats`, `economy`, `engine` (taps, bursts, energy, pops, upgrade effects) and `save`.

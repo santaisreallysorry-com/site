@@ -1,4 +1,4 @@
-import type { Levels, SaveData } from './types'
+import type { Levels, SaveData, WinRecord } from './types'
 
 export const SAVE_KEY = 'tinsel-rush-save'
 
@@ -40,6 +40,12 @@ function readStats(value: unknown, fallback: SaveData['stats']): SaveData['stats
   }
 }
 
+function readWin(value: unknown): WinRecord | undefined {
+  if (!isRecord(value)) return undefined
+  if (!isNumber(value.shifts) || !isNumber(value.wrapped) || !isNumber(value.seconds)) return undefined
+  return { shifts: value.shifts, wrapped: value.wrapped, seconds: value.seconds }
+}
+
 export function loadSave(): SaveData {
   const fresh = newSave()
   try {
@@ -49,7 +55,7 @@ export function loadSave(): SaveData {
     if (!isRecord(data)) return fresh
     if (data.version !== 1) return fresh
     if (!isNumber(data.cheer) || !isNumber(data.canes)) return fresh
-    return {
+    const save: SaveData = {
       version: 1,
       cheer: data.cheer,
       canes: data.canes,
@@ -57,6 +63,9 @@ export function loadSave(): SaveData {
       won: data.won === true,
       stats: readStats(data.stats, fresh.stats),
     }
+    const win = readWin(data.win)
+    if (win) save.win = win
+    return save
   } catch {
     return fresh
   }
