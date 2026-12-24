@@ -1,0 +1,6 @@
+**/initializeCommand.local.sh
+**/postStartCommand.local.sh
+**/node_modules
+**/dist
+**/.DS_Store
+**/ignore
