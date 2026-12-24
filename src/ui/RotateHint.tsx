@@ -10,7 +10,7 @@ export default function RotateHint() {
       <div className="rotate-hint-card">
         <div className="rotate-hint-phone" aria-hidden="true" />
         <h2>Turn your phone sideways</h2>
-        <p>Tinsel Rush plays best in landscape.</p>
+        <p>Wrapping Rush plays best in landscape.</p>
         <button className="btn" onClick={dismiss}>
           Play anyway
         </button>

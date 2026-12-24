@@ -1,6 +1,6 @@
-import { LANDSCAPE, PORTRAIT, hintVisible, open, playShift } from './smoke-lib.mjs'
+import { LANDSCAPE, PORTRAIT, hintVisible, open, playShift, skipIntro } from './smoke-lib.mjs'
 
-const url = process.argv[2] ?? 'http://127.0.0.1:5199/'
+const url = process.argv[2] ?? 'http://127.0.0.1:5199/2026/'
 const { page, problems, shot, finish } = await open('new-game', PORTRAIT)
 const result = {}
 
@@ -14,6 +14,8 @@ await shot('01-portrait-hint')
 await page.setViewportSize(LANDSCAPE)
 await page.waitForTimeout(600)
 result.hintGoneInLandscape = !(await hintVisible(page))
+await shot('02-intro')
+result.introShown = await skipIntro(page)
 await shot('02-title')
 
 await page.getByRole('button', { name: /start|continue/i }).first().tap()

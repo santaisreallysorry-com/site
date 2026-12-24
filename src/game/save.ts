@@ -65,6 +65,7 @@ export function loadSave(): SaveData {
     }
     const win = readWin(data.win)
     if (win) save.win = win
+    if (data.introSeen === true) save.introSeen = true
     return save
   } catch {
     return fresh

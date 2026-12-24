@@ -159,6 +159,7 @@ export interface SaveData {
   levels: Levels
   won: boolean
   win?: WinRecord
+  introSeen?: boolean
   stats: { shifts: number; wrapped: number; cheerEarned: number; playSeconds: number }
 }
 
@@ -169,4 +170,4 @@ export interface ShiftResult {
   seconds: number
 }
 
-export type Screen = 'title' | 'shift' | 'summary' | 'tree' | 'win'
+export type Screen = 'intro' | 'title' | 'shift' | 'summary' | 'tree' | 'win'

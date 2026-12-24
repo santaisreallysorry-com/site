@@ -170,7 +170,7 @@ export function checkClaim(scoreText: string, codeText: string): ClaimResult {
 }
 
 export function scoreMessage(record: WinRecord): string {
-  return `Tinsel Rush score ${formatScore(record)} code ${encodeWinCode(record)}`
+  return `Wrapping Rush score ${formatScore(record)} code ${encodeWinCode(record)}`
 }
 
 export function scoreSmsLink(record: WinRecord): string {

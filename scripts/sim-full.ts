@@ -229,6 +229,8 @@ async function play(page: Page, siteRoot: string, started: number): Promise<Outc
   await page.goto(siteRoot)
   await page.evaluate(() => localStorage.clear())
   await page.reload()
+  const help = page.getByRole('button', { name: /help/i }).first()
+  if (await help.count()) await help.tap()
   await page.getByRole('button', { name: 'Start', exact: true }).tap()
 
   for (let shifts = 1; shifts <= MAX_SHIFTS; shifts++) {

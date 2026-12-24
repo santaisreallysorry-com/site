@@ -1,4 +1,4 @@
-# Tinsel Rush
+# Wrapping Rush
 
 A holiday wrapping game for the family.
 

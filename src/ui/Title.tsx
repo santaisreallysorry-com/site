@@ -28,7 +28,7 @@ export default function Title() {
           ⚙
         </button>
         <div className="title-head">
-          <h1 className="title-name">Tinsel Rush</h1>
+          <h1 className="title-name">Wrapping Rush</h1>
           <p className="title-pitch">Wrap fast, earn Cheer, load the sleigh.</p>
           {save.won && (
             <button type="button" className="title-badge" onClick={() => go('win')}>

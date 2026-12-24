@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { sfx } from '../audio/sfx'
 import { buy } from '../game/economy'
 import { clearSave, loadSave, newSave, writeSave } from '../game/save'
 import type { SaveData, Screen, ShiftResult, UpgradeId } from '../game/types'
@@ -11,18 +12,31 @@ interface Store {
   rotateHintDismissed: boolean
   dismissRotateHint(): void
   go(screen: Screen): void
+  finishIntro(): void
   finishShift(result: ShiftResult): void
   buyUpgrade(id: UpgradeId): void
   resetGame(): void
 }
 
+function firstScreen(save: SaveData): Screen {
+  const started = save.stats.shifts > 0 || save.cheer > 0 || save.canes > 0
+  return save.introSeen || started ? 'title' : 'intro'
+}
+
+const initialSave = loadSave()
+
 export const useStore = create<Store>((set, get) => ({
-  save: loadSave(),
-  screen: 'title',
+  save: initialSave,
+  screen: firstScreen(initialSave),
   lastResult: null,
   rotateHintDismissed: false,
   dismissRotateHint: () => set({ rotateHintDismissed: true }),
   go: (screen) => set({ screen }),
+  finishIntro: () => {
+    const save: SaveData = { ...get().save, introSeen: true }
+    writeSave(save)
+    set({ save, screen: 'title' })
+  },
   finishShift: (result) => {
     const prev = get().save
     const save: SaveData = {
@@ -46,10 +60,12 @@ export const useStore = create<Store>((set, get) => ({
     const justWon = id === 'loadTheSleigh' && !prev.won
     if (justWon) save = { ...save, won: true, win: toWinRecord(prev.stats) }
     writeSave(save)
+    if (justWon) sfx.win()
+    else sfx.buy()
     set(justWon ? { save, screen: 'win' } : { save })
   },
   resetGame: () => {
     clearSave()
-    set({ save: newSave(), screen: 'title', lastResult: null })
+    set({ save: newSave(), screen: 'intro', lastResult: null })
   },
 }))

@@ -1,6 +1,6 @@
 import { LANDSCAPE, PORTRAIT, aimedTap, hintVisible, open, shiftState } from './smoke-lib.mjs'
 
-const url = process.argv[2] ?? 'http://127.0.0.1:5199/'
+const url = process.argv[2] ?? 'http://127.0.0.1:5199/2026/'
 
 const maxed = {
   sharperScissors: 10, stickyTape: 5, perfectFold: 5, crispCorners: 4, doubleTap: 4, paperSpill: 3,

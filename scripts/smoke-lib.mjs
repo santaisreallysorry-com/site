@@ -84,3 +84,13 @@ export const shiftState = (page) =>
   })
 
 export const hintVisible = (page) => page.getByText('Turn your phone sideways').isVisible()
+
+export async function skipIntro(page) {
+  const help = page.getByRole('button', { name: /help/i }).first()
+  if (await help.count()) {
+    await help.tap()
+    await page.waitForTimeout(400)
+    return true
+  }
+  return false
+}

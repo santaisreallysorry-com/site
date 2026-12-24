@@ -49,7 +49,7 @@ export default function CheckPage() {
 
   return (
     <main className="check">
-      <h1>Tinsel Rush score check</h1>
+      <h1>Wrapping Rush score check</h1>
       <form className="check-form" onSubmit={onSubmit}>
         <label htmlFor="check-score">Score</label>
         <input
