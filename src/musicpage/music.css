@@ -137,7 +137,8 @@ body {
   border-color: var(--gold);
 }
 
-.jukebox-song h2 {
+.jukebox-song h2,
+.jukebox-song h3 {
   margin: 0 0 10px;
   font-size: 18px;
   line-height: 1.25;
@@ -168,6 +169,128 @@ body {
 
 .jukebox-stop:focus-visible,
 .jukebox-voice:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.jukebox-folder {
+  margin-top: 28px;
+}
+
+.jukebox-heading {
+  margin: 0;
+  font-size: 20px;
+  color: var(--gold);
+}
+
+.jukebox-note,
+.jukebox-error {
+  margin: 10px 0 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.jukebox-note {
+  color: var(--muted);
+}
+
+.jukebox-error {
+  color: var(--pink);
+}
+
+.jukebox-file {
+  margin: -6px 0 10px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.jukebox-song .jukebox-error {
+  margin: 0 0 10px;
+}
+
+.jukebox code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+.jukebox-parts {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.jukebox-parts summary {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.jukebox-parts summary::before {
+  content: '▸';
+}
+
+.jukebox-parts[open] summary::before {
+  content: '▾';
+}
+
+.jukebox-parts summary::-webkit-details-marker {
+  display: none;
+}
+
+.jukebox-parts-scroll {
+  overflow-x: auto;
+}
+
+.jukebox-parts table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.jukebox-parts th,
+.jukebox-parts td {
+  padding: 4px 5px;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.jukebox-parts abbr {
+  text-decoration: none;
+}
+
+.jukebox-part-name {
+  max-width: 8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jukebox-chosen {
+  display: block;
+  font-size: 11px;
+}
+
+.jukebox-parts th {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.jukebox-parts tr[data-chosen='true'] td {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.jukebox-hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.jukebox-parts summary:focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
 }

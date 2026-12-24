@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { installMidiLibrary } from './audio/midiLibrary'
 import { music } from './audio/music'
 import { sfx } from './audio/sfx'
 import './index.css'
@@ -25,4 +26,5 @@ if (/\/check$/.test(location.pathname)) {
       <App />
     </StrictMode>,
   )
+  void installMidiLibrary(music)
 }

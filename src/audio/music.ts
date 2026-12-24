@@ -1,5 +1,5 @@
 import { sfx, type SfxEngine } from './sfx'
-import { SONGS, midiToHz, nextSongIndex, parseSong, type Note } from './songs'
+import { SONGS, midiToHz, nextSongIndex, parseSong, type Note, type Song } from './songs'
 
 const LOOKAHEAD = 0.45
 const TICK_MS = 120
@@ -24,6 +24,7 @@ export interface Music {
   next(): void
   play(songIndex: number, voice: Voice): void
   stop(): void
+  addSongs(extra: Song[]): number[]
   nowPlaying(): string | null
   playing(): Playing | null
   subscribe(listener: (name: string | null) => void): () => void
@@ -64,9 +65,11 @@ function playNote(ctx: BaseAudioContext, out: AudioNode, voice: Voice, midi: num
   const hz = midiToHz(midi)
   if (voice === 'bells') {
     const ring = Math.min(1.6, Math.max(0.5, dur * 1.4))
-    partial(ctx, out, 'sine', hz, at, 0.11, 0.004, 0, ring)
-    partial(ctx, out, 'sine', hz * 2, at, 0.03, 0.004, 0, ring * 0.5)
-    partial(ctx, out, 'sine', hz * 4, at, 0.012, 0.003, 0, 0.12)
+    partial(ctx, out, 'sine', hz, at, 0.1, 0.003, 0, ring)
+    partial(ctx, out, 'sine', hz * 2, at, 0.05, 0.003, 0, ring * 0.6)
+    partial(ctx, out, 'sine', hz * 3, at, 0.028, 0.003, 0, ring * 0.4)
+    partial(ctx, out, 'sine', hz * 4.2, at, 0.02, 0.002, 0, 0.22)
+    partial(ctx, out, 'triangle', hz * 2, at, 0.014, 0.002, 0, 0.1)
     return
   }
   if (voice === 'chip') {
@@ -88,6 +91,7 @@ function sleighBell(ctx: BaseAudioContext, out: AudioNode, at: number, accent: b
 }
 
 export function createMusic(source: Source, random: () => number = Math.random): Music {
+  const songs: Song[] = [...SONGS]
   const queue: number[] = []
   const listeners = new Set<(name: string | null) => void>()
   let bus: GainNode | null = null
@@ -110,11 +114,11 @@ export function createMusic(source: Source, random: () => number = Math.random):
   }
 
   const load = (pick: number, picked: Voice, at: number, once: boolean) => {
-    const song = SONGS[pick]
+    const song = songs[pick]
     last = pick
     notes = parseSong(song)
     index = 0
-    beat = 0
+    beat = song.startBeat ?? 0
     secondsPerBeat = 60 / song.bpm
     beatsPerBar = song.beatsPerBar
     voice = picked
@@ -130,7 +134,7 @@ export function createMusic(source: Source, random: () => number = Math.random):
   }
 
   const loadNext = (at: number) => {
-    const pick = nextSongIndex(SONGS.length, queue, last, random)
+    const pick = nextSongIndex(songs.length, queue, last, random)
     load(pick, VOICES[Math.floor(random() * VOICES.length)], at, false)
   }
 
@@ -220,7 +224,7 @@ export function createMusic(source: Source, random: () => number = Math.random):
       loadNext(ctx.currentTime + SKIP_DELAY)
     },
     play(songIndex, picked) {
-      if (!SONGS[songIndex] || !VOICES.includes(picked)) return
+      if (!songs[songIndex] || !VOICES.includes(picked)) return
       const ctx = ready()
       if (!ctx) return
       fade(ctx)
@@ -231,6 +235,11 @@ export function createMusic(source: Source, random: () => number = Math.random):
       const ctx = source.context()
       if (ctx) fade(ctx)
       halt()
+    },
+    addSongs(extra) {
+      const first = songs.length
+      songs.push(...extra)
+      return extra.map((_, offset) => first + offset)
     },
     nowPlaying: () => current?.name ?? null,
     playing: () => current,

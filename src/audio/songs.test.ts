@@ -59,3 +59,14 @@ test('the rotation plays every song before repeating and never plays one twice i
     expect(played.size).toBe(SONGS.length)
   }
 })
+
+test('a song with ready-made notes skips the text score', () => {
+  const notes = parseSong(SONGS[2]).slice(0, 6)
+  expect(parseSong({ name: 'Imported', bpm: 120, beatsPerBar: 4, score: '', notes })).toBe(notes)
+  expect(parseSong({ name: 'Imported', bpm: 120, beatsPerBar: 4, score: 'not a score', notes })).toBe(notes)
+  expect(parseSong({ name: 'Written', bpm: 120, beatsPerBar: 4, score: 'C4:1 R:1 | G4:2' })).toEqual([
+    { midi: 60, beats: 1 },
+    { midi: null, beats: 1 },
+    { midi: 67, beats: 2 },
+  ])
+})

@@ -3,6 +3,8 @@ export interface Song {
   bpm: number
   beatsPerBar: number
   score: string
+  notes?: Note[]
+  startBeat?: number
 }
 
 export interface Note {
@@ -131,7 +133,7 @@ export function parseBars(score: string): Note[][] {
 }
 
 export function parseSong(song: Song): Note[] {
-  return parseBars(song.score).flat()
+  return song.notes ?? parseBars(song.score).flat()
 }
 
 export function midiToHz(midi: number): number {
