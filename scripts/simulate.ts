@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url'
 import { UPGRADES } from '../src/game/data/upgrades'
 import { buy, canBuy, costOf, levelOf } from '../src/game/economy'
 import { createShift } from '../src/game/engine'
@@ -14,6 +15,7 @@ const MAX_MINUTES = 300
 const MAX_SHIFT_SECONDS = 900
 const REPORT_EVERY = 10
 const EARLY_SHIFTS = 10
+const OPENING_SECONDS = 5
 const SEEDS = [1, 2, 3]
 const MILESTONES: UpgradeId[] = [
   'mediumBoxes',
@@ -49,11 +51,22 @@ interface RunResult {
   longestShiftSeconds: number
   lateFloor: number
   lateRush: number
+  chaos: { early: StageChaos; middle: StageChaos; late: StageChaos }
+  peakFloor: number
 }
 
 interface PlayedShift extends ShiftResult {
   floor: number
   rush: number
+  openingFloor: number
+  closingFloor: number
+  peakFloor: number
+}
+
+interface StageChaos {
+  shifts: number
+  opening: number
+  closing: number
 }
 
 function readTapsPerSecond(): number {
@@ -74,13 +87,13 @@ const tapInterval = 1 / tapsPerSecond
 function playShift(stats: ShiftStats, rng: Rng, aim: Rng): PlayedShift {
   const shift = createShift(stats, rng)
   const { state } = shift
+  const counts: number[] = []
   let tapTimer = 0
-  let steps = 0
-  let floorSum = 0
+  let openingSteps = 0
   while (!state.over && state.time < MAX_SHIFT_SECONDS) {
     shift.step(STEP)
-    steps += 1
-    floorSum += state.presents.length
+    counts.push(state.presents.length)
+    if (state.time <= OPENING_SECONDS) openingSteps += 1
     tapTimer += STEP
     while (tapTimer >= tapInterval && !state.over) {
       tapTimer -= tapInterval
@@ -99,12 +112,15 @@ function playShift(stats: ShiftStats, rng: Rng, aim: Rng): PlayedShift {
     canes: state.canes,
     wrapped: state.wrapped,
     seconds: state.time,
-    floor: steps > 0 ? floorSum / steps : 0,
+    floor: average(counts),
     rush: state.rush,
+    openingFloor: average(counts.slice(0, openingSteps)),
+    closingFloor: average(counts.slice(Math.floor((counts.length * 2) / 3))),
+    peakFloor: Math.max(0, ...counts),
   }
 }
 
-function cheapestBuyable(save: SaveData): UpgradeDef | undefined {
+export function cheapestBuyable(save: SaveData): UpgradeDef | undefined {
   const saving = levelOf(save.levels, 'reindeerReady') >= 1
   let best: UpgradeDef | undefined
   let bestCost = Infinity
@@ -124,6 +140,14 @@ function average(values: number[]): number {
   return values.length === 0 ? 0 : values.reduce((sum, v) => sum + v, 0) / values.length
 }
 
+function stageChaos(played: PlayedShift[]): StageChaos {
+  return {
+    shifts: played.length,
+    opening: average(played.map((p) => p.openingFloor)),
+    closing: average(played.map((p) => p.closingFloor)),
+  }
+}
+
 function simulate(seed: number): RunResult {
   const rng = mulberry32(seed)
   const aim = mulberry32(seed + 7919)
@@ -132,6 +156,7 @@ function simulate(seed: number): RunResult {
   const shiftCheer: number[] = []
   const shiftFloor: number[] = []
   const shiftRush: number[] = []
+  const played: PlayedShift[] = []
   let save = newSave()
   let seconds = 0
   let shifts = 0
@@ -152,6 +177,7 @@ function simulate(seed: number): RunResult {
     shiftCheer.push(result.cheer)
     shiftFloor.push(result.floor)
     shiftRush.push(result.rush)
+    played.push(result)
     save = { ...save, cheer: save.cheer + result.cheer, canes: save.canes + result.canes }
 
     const hadReindeer = levelOf(save.levels, 'reindeerReady') >= 1
@@ -207,6 +233,12 @@ function simulate(seed: number): RunResult {
     longestShiftSeconds: Math.max(...shiftSeconds),
     lateFloor: average(shiftFloor.slice(-REPORT_EVERY)),
     lateRush: average(shiftRush.slice(-REPORT_EVERY)),
+    chaos: {
+      early: stageChaos(played.slice(0, EARLY_SHIFTS)),
+      middle: stageChaos(played.slice(EARLY_SHIFTS, -REPORT_EVERY)),
+      late: stageChaos(played.slice(-REPORT_EVERY)),
+    },
+    peakFloor: Math.max(0, ...played.map((p) => p.peakFloor)),
   }
 }
 
@@ -239,9 +271,20 @@ function report(r: RunResult): void {
     `  last ${REPORT_EVERY} shifts: ${r.lateFloor.toFixed(1)} presents on the floor on average, ` +
       `rush x${r.lateRush.toFixed(1)} at the end of a shift`,
   )
+  const stage = (label: string, c: StageChaos) =>
+    c.shifts === 0 ? `${label} n/a` : `${label} ${c.opening.toFixed(1)} then ${c.closing.toFixed(1)}`
+  console.log(
+    `  chaos, presents on the floor in the first ${OPENING_SECONDS}s then the final third of a shift: ` +
+      `${stage(`shifts 1-${EARLY_SHIFTS}`, r.chaos.early)}, ${stage('middle', r.chaos.middle)}, ` +
+      `${stage(`last ${REPORT_EVERY}`, r.chaos.late)}, peak ${r.peakFloor}`,
+  )
 }
 
-console.log(`${tapsPerSecond} taps a second`)
-const results = SEEDS.map(simulate)
-for (const r of results) report(r)
-console.log(`average: ${average(results.map((r) => r.minutes)).toFixed(1)} minutes across ${results.length} seeds`)
+function main(): void {
+  console.log(`${tapsPerSecond} taps a second`)
+  const results = SEEDS.map(simulate)
+  for (const r of results) report(r)
+  console.log(`average: ${average(results.map((r) => r.minutes)).toFixed(1)} minutes across ${results.length} seeds`)
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main()

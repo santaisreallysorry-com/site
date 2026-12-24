@@ -12,21 +12,21 @@ const base = (): SaveData => ({
 })
 
 test('cost grows per level', () => {
-  expect(costOf('sharperScissors', 0)).toBe(5)
-  expect(costOf('sharperScissors', 1)).toBe(14)
+  expect(costOf('sharperScissors', 0)).toBe(10)
+  expect(costOf('sharperScissors', 1)).toBe(28)
 })
 
 test('buy deducts and raises level', () => {
-  const s = buy({ ...base(), cheer: 5 }, 'sharperScissors')
+  const s = buy({ ...base(), cheer: 10 }, 'sharperScissors')
   expect(s.cheer).toBe(0)
   expect(s.levels.sharperScissors).toBe(1)
 })
 
 test('buy does not mutate the original save', () => {
-  const s = { ...base(), cheer: 5 }
+  const s = { ...base(), cheer: 10 }
   const next = buy(s, 'sharperScissors')
   expect(next).not.toBe(s)
-  expect(s.cheer).toBe(5)
+  expect(s.cheer).toBe(10)
   expect(s.levels).toEqual({})
 })
 
@@ -45,7 +45,7 @@ test('cannot buy when a requirement is missing', () => {
 })
 
 test('cane nodes spend canes', () => {
-  const s = buy({ ...base(), canes: 3, levels: { widerTable: 1, echoWrap: 1 } }, 'longArms')
+  const s = buy({ ...base(), canes: 12, levels: { widerTable: 1, echoWrap: 1 } }, 'longArms')
   expect(s.canes).toBe(0)
   expect(s.levels.longArms).toBe(1)
 })

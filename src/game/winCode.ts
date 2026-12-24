@@ -18,8 +18,8 @@ const MAX_SHIFTS = Number((1n << SHIFT_BITS) - 1n)
 const MAX_SECONDS = Number((1n << SECOND_BITS) - 1n)
 const MAX_WRAPPED = Number((1n << WRAPPED_BITS) - 1n)
 
-const FAST_SECONDS = 1500
-const FEW_SHIFTS = 40
+const FAST_SECONDS = 1200
+const FEW_SHIFTS = 35
 const LONG_AVERAGE_SHIFT = 120
 
 export type ClaimStatus = 'legit' | 'mismatch' | 'invalid'
@@ -148,10 +148,12 @@ export function parseScore(input: string): number | null {
 function warningsFor(record: WinRecord): string[] {
   const warnings: string[] = []
   if (record.seconds < FAST_SECONDS) {
-    warnings.push(`Finished in ${formatTime(record.seconds)}, faster than the auto-play bot at 10 taps a second.`)
+    warnings.push(
+      `Finished in ${formatTime(record.seconds)}. The auto-play bot needs about 25 minutes at 10 taps a second.`,
+    )
   }
   if (record.shifts < FEW_SHIFTS) {
-    warnings.push(`Only ${record.shifts} shifts. The bot needs about 73 at its fastest.`)
+    warnings.push(`Only ${record.shifts} shifts. The bot needs about 53 at its fastest.`)
   }
   if (record.shifts > 0 && record.seconds / record.shifts > LONG_AVERAGE_SHIFT) {
     warnings.push('Shifts average over two minutes each, longer than the game normally allows.')

@@ -5,7 +5,7 @@ import type { Levels, ShiftStats, UpgradeId } from './types'
 const SECOND_WIND = [0, 0.25, 0.5]
 const SPILL = [0, 0.2, 0.35, 0.5]
 const ECHO = [0, 0.3, 0.5, 0.7]
-const RIBBON = [0, 0.15, 0.25, 0.35, 0.45]
+const RIBBON = [0, 0.03, 0.05, 0.07, 0.09]
 
 function pick(table: number[], level: number): number {
   return table[Math.min(level, table.length - 1)]
@@ -22,10 +22,10 @@ export function computeStats(levels: Levels): ShiftStats {
     wrapPower: (1 + lv('sharperScissors')) * (1 + 0.2 * lv('stickyTape')),
     zoneSize: 70 * (1 + 0.12 * lv('widerTable') + 0.2 * lv('longArms')),
     maxEnergy: 100 + 20 * lv('biggerMug'),
-    drainPerSec: 5 * (1 - 0.08 * lv('marshmallows')),
+    drainPerSec: BASE_STATS.drainPerSec * (1 - 0.08 * lv('marshmallows')),
     tapCost: 1 - 0.15 * lv('lightTouch'),
-    spawnInterval: 1.2 * 0.9 ** lv('fasterConveyor'),
-    fieldCap: 8 + 3 * lv('biggerFloor'),
+    spawnInterval: BASE_STATS.spawnInterval * 0.9 ** lv('fasterConveyor'),
+    fieldCap: BASE_STATS.fieldCap * (1 + 0.1 * lv('biggerFloor')),
     critChance: 0.05 * lv('perfectFold'),
     critMult: 2 + 0.5 * lv('crispCorners'),
     doubleChance: 0.08 * lv('doubleTap'),
@@ -53,5 +53,7 @@ export function computeStats(levels: Levels): ShiftStats {
     ribbonRadius: 90 * (1 + 0.25 * lv('chainRibbons')),
     startPresents: 3 * lv('nightShift'),
     rushSeconds: BASE_STATS.rushSeconds,
+    chaosRamp: BASE_STATS.chaosRamp,
+    drainExponent: BASE_STATS.drainExponent,
   }
 }

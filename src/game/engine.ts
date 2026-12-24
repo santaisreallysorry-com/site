@@ -4,11 +4,13 @@ import { PRESENTS } from './data/presents'
 
 export const FIELD_W = 600
 export const FIELD_H = 340
+export const MAX_PRESENTS = 60
 
 const MAX_DT = 0.1
 const MIN_INTERVAL = 0.02
 const MIN_SPEED = 8
 const MAX_SPEED = 20
+const MAX_SPEED_BOOST = 3
 const BURST_TTL = 0.25
 const POP_TTL = 0.35
 const TEXT_TTL = 0.8
@@ -27,6 +29,7 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
     energy: stats.maxEnergy,
     maxEnergy: stats.maxEnergy,
     rush: 1,
+    chaos: 1,
     presents: [],
     zone: null,
     cheer: 0,
@@ -41,6 +44,8 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
   const helperInterval = Math.max(stats.helperInterval, MIN_INTERVAL)
   const spawnInterval = Math.max(stats.spawnInterval, MIN_INTERVAL)
   const rushSeconds = stats.rushSeconds > 0 ? stats.rushSeconds : Infinity
+  const chaosRamp = stats.chaosRamp > 0 ? stats.chaosRamp : 0
+  const drainExponent = stats.drainExponent > 0 ? stats.drainExponent : 1
   const helperTimers = Array.from({ length: helperCount }, (_, i) => (i / helperCount) * helperInterval)
   let spawnTimer = 0
   let nextId = 1
@@ -63,13 +68,15 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
     return 'small'
   }
 
+  const floorLimit = () => Math.min(MAX_PRESENTS, Math.round(stats.fieldCap * Math.sqrt(state.chaos)))
+
   const spawn = (value: number) => {
     const def = PRESENTS[pickKind()]
     const half = def.size / 2
     const x = half + rng() * (FIELD_W - def.size)
     const y = half + rng() * (FIELD_H - def.size)
     const angle = rng() * Math.PI * 2
-    const speed = MIN_SPEED + rng() * (MAX_SPEED - MIN_SPEED)
+    const speed = (MIN_SPEED + rng() * (MAX_SPEED - MIN_SPEED)) * Math.min(MAX_SPEED_BOOST, state.chaos)
     state.presents.push({
       id: nextId++,
       kind: def.kind,
@@ -179,12 +186,15 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
     const dt = Math.min(rawDt, MAX_DT)
     state.time += dt
     state.rush = 1 + state.time / rushSeconds
-    state.energy -= stats.drainPerSec * state.rush * dt
+    state.chaos = 1 + (state.rush - 1) * chaosRamp
+    state.energy -= stats.drainPerSec * state.rush ** drainExponent * dt
     for (const p of state.presents) move(p, dt)
+    const interval = Math.max(spawnInterval / state.chaos, MIN_INTERVAL)
+    const cap = floorLimit()
     spawnTimer += dt
-    while (spawnTimer >= spawnInterval) {
-      spawnTimer -= spawnInterval
-      if (state.presents.length < stats.fieldCap) spawn(state.rush)
+    while (spawnTimer >= interval) {
+      spawnTimer -= interval
+      if (state.presents.length < cap) spawn(state.rush)
     }
     for (let i = 0; i < helperTimers.length; i++) {
       helperTimers[i] += dt
@@ -201,7 +211,7 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
     checkEnd()
   }
 
-  const initial = Math.min(stats.fieldCap, 3 + stats.startPresents)
+  const initial = Math.min(floorLimit(), 3 + stats.startPresents)
   for (let i = 0; i < initial; i++) spawn(1)
 
   return { state, step, tap }

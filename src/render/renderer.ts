@@ -171,7 +171,8 @@ export function drawShift(
   ctx.setLineDash([])
 
   drawFloor(ctx, fieldH)
-  for (const present of state.presents) drawPresent(ctx, present)
+  const stacked = [...state.presents].sort((a, b) => b.size - a.size || a.id - b.id)
+  for (const present of stacked) drawPresent(ctx, present)
   if (state.zone) drawZone(ctx, state.zone)
   else if (!state.over) drawTapHint(ctx, stats.zoneSize, FIELD_H)
   for (const effect of state.effects) drawEffect(ctx, effect)

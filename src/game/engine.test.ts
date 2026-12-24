@@ -1,10 +1,20 @@
 import { test, expect } from 'vitest'
-import { createShift, FIELD_W, FIELD_H } from './engine'
+import { createShift, FIELD_W, FIELD_H, MAX_PRESENTS } from './engine'
 import { mulberry32 } from './rng'
+import { computeStats } from './stats'
 import { BASE_STATS } from './data/baseStats'
+import { UPGRADES } from './data/upgrades'
 import type { Shift, ShiftStats } from './types'
 
-const stats = (o: Partial<ShiftStats> = {}): ShiftStats => ({ ...BASE_STATS, rushSeconds: Infinity, ...o })
+const stats = (o: Partial<ShiftStats> = {}): ShiftStats => ({
+  ...BASE_STATS,
+  drainPerSec: 5,
+  fieldCap: 8,
+  rushSeconds: Infinity,
+  chaosRamp: 0,
+  drainExponent: 1,
+  ...o,
+})
 const quiet = (o: Partial<ShiftStats> = {}) => stats({ spawnInterval: 1e9, ...o })
 const place = (s: Shift, x = 100, y = 100) => {
   const p = s.state.presents[0]
@@ -120,7 +130,7 @@ test('new presents sit inside the field with a drifting velocity', () => {
     expect(speed).toBeLessThanOrEqual(20 + 1e-9)
     expect(p.wrap).toBe(0)
     expect(p.kind).toBe('small')
-    expect(p.size).toBe(34)
+    expect(p.size).toBe(46)
     expect(p.wrapNeeded).toBe(3)
   }
   expect(new Set(s.state.presents.map((p) => p.id)).size).toBe(8)
@@ -133,7 +143,7 @@ test('zero kind weights fall back to small boxes', () => {
 test('kind weights choose the present kind', () => {
   const kindWeights = { small: 0, medium: 0, large: 0, golden: 4, cocoa: 0, awkward: 0 }
   const s = createShift(stats({ kindWeights }), mulberry32(1))
-  expect(s.state.presents.every((p) => p.kind === 'golden' && p.size === 40 && p.wrapNeeded === 500)).toBe(true)
+  expect(s.state.presents.every((p) => p.kind === 'golden' && p.size === 56 && p.wrapNeeded === 300)).toBe(true)
 })
 test('double hit applies twice', () => {
   const s = createShift(quiet({ doubleChance: 1 }), mulberry32(1))
@@ -217,8 +227,8 @@ test('tap and pop add effects that expire', () => {
   s.tap(100, 100)
   expect(s.state.effects).toEqual([
     { kind: 'burst', x: 100, y: 100, size: 70, text: '', age: 0, ttl: 0.25 },
-    { kind: 'pop', x: 100, y: 100, size: 34, text: '', age: 0, ttl: 0.35 },
-    { kind: 'text', x: 100, y: 100, size: 34, text: '+1', age: 0, ttl: 0.8 },
+    { kind: 'pop', x: 100, y: 100, size: 46, text: '', age: 0, ttl: 0.35 },
+    { kind: 'text', x: 100, y: 100, size: 46, text: '+1', age: 0, ttl: 0.8 },
   ])
   for (let i = 0; i < 3; i++) s.step(0.1)
   expect(s.state.effects.map((e) => e.kind)).toEqual(['pop', 'text'])
@@ -239,8 +249,8 @@ test('presents move and bounce off the edges', () => {
   expect(p.y).toBeCloseTo(98)
   Object.assign(p, { x: FIELD_W - 20, y: 20, vx: 100, vy: -100 })
   s.step(0.1)
-  expect(p.x).toBe(FIELD_W - 17)
-  expect(p.y).toBe(17)
+  expect(p.x).toBe(FIELD_W - 23)
+  expect(p.y).toBe(23)
   expect(p.vx).toBe(-100)
   expect(p.vy).toBe(100)
 })
@@ -415,4 +425,145 @@ test('the same shift without rush outlasts the time limit', () => {
   const state = popAll({ rushSeconds: Infinity })
   expect(state.over).toBe(false)
   expect(state.energy).toBeGreaterThan(50)
+})
+
+const stepFor = (s: Shift, seconds: number) => {
+  for (let i = 0; i < Math.round(seconds * 10); i++) s.step(0.1)
+}
+
+test('chaos starts at one and follows rush times the ramp', () => {
+  const s = createShift(quiet({ rushSeconds: 10, chaosRamp: 2, drainPerSec: 0 }), mulberry32(1))
+  expect(s.state.chaos).toBe(1)
+  stepFor(s, 5)
+  expect(s.state.rush).toBeCloseTo(1.5)
+  expect(s.state.chaos).toBeCloseTo(2)
+  stepFor(s, 5)
+  expect(s.state.chaos).toBeCloseTo(3)
+})
+test('chaos stays at one without a positive ramp', () => {
+  for (const chaosRamp of [0, -1, NaN]) {
+    const s = createShift(quiet({ rushSeconds: 10, chaosRamp, drainPerSec: 0 }), mulberry32(1))
+    stepFor(s, 5)
+    expect(s.state.rush).toBeCloseTo(1.5)
+    expect(s.state.chaos).toBe(1)
+  }
+})
+test('presents arrive faster as chaos grows', () => {
+  const arrivals = (chaosRamp: number) => {
+    const s = createShift(
+      stats({ rushSeconds: 10, chaosRamp, spawnInterval: 1, fieldCap: 1000, drainPerSec: 0 }),
+      mulberry32(1),
+    )
+    const start = s.state.presents.length
+    stepFor(s, 5)
+    const early = s.state.presents.length - start
+    stepFor(s, 10)
+    const before = s.state.presents.length
+    stepFor(s, 5)
+    return { early, late: s.state.presents.length - before }
+  }
+  const flat = arrivals(0)
+  expect(flat.early).toBeGreaterThanOrEqual(4)
+  expect(Math.abs(flat.late - flat.early)).toBeLessThanOrEqual(1)
+  const ramped = arrivals(1)
+  expect(ramped.early).toBeGreaterThanOrEqual(flat.early)
+  expect(ramped.late).toBeGreaterThanOrEqual(13)
+  expect(ramped.late).toBeGreaterThanOrEqual(2 * ramped.early)
+})
+test('the floor limit rises with the square root of chaos', () => {
+  const s = createShift(
+    stats({ rushSeconds: 10, chaosRamp: 3, spawnInterval: 0.02, fieldCap: 8, drainPerSec: 0 }),
+    mulberry32(1),
+  )
+  s.step(0.1)
+  s.step(0.1)
+  expect(s.state.presents).toHaveLength(8)
+  stepFor(s, 9.8)
+  expect(s.state.chaos).toBeCloseTo(4)
+  expect(s.state.presents).toHaveLength(16)
+  const flat = createShift(
+    stats({ rushSeconds: 10, chaosRamp: 0, spawnInterval: 0.02, fieldCap: 8, drainPerSec: 0 }),
+    mulberry32(1),
+  )
+  stepFor(flat, 10)
+  expect(flat.state.presents).toHaveLength(8)
+})
+test('new presents drift faster with chaos, up to three times', () => {
+  const s = createShift(
+    stats({ rushSeconds: 10, chaosRamp: 1, spawnInterval: 1, fieldCap: 1000, drainPerSec: 0 }),
+    mulberry32(1),
+  )
+  stepFor(s, 40)
+  const speeds = s.state.presents.map((p) => ({ value: p.value, speed: Math.hypot(p.vx, p.vy) }))
+  for (const { value, speed } of speeds) {
+    const boost = Math.min(3, value)
+    expect(speed).toBeGreaterThanOrEqual(8 * boost - 1e-9)
+    expect(speed).toBeLessThanOrEqual(20 * boost + 1e-9)
+  }
+  expect(speeds.some(({ value }) => value > 3)).toBe(true)
+  expect(Math.max(...speeds.map(({ speed }) => speed))).toBeGreaterThan(40)
+})
+test('the floor never holds more than the hard ceiling', () => {
+  const s = createShift(
+    stats({ rushSeconds: 5, chaosRamp: 5, spawnInterval: 0.02, fieldCap: 1000, startPresents: 500, drainPerSec: 0 }),
+    mulberry32(1),
+  )
+  expect(MAX_PRESENTS).toBe(60)
+  expect(s.state.presents).toHaveLength(MAX_PRESENTS)
+  for (let i = 0; i < 200; i++) {
+    s.step(0.1)
+    expect(s.state.presents.length).toBeLessThanOrEqual(MAX_PRESENTS)
+  }
+  s.state.presents.length = 10
+  stepFor(s, 2)
+  expect(s.state.presents).toHaveLength(MAX_PRESENTS)
+})
+test('drain grows with rush raised to the drain exponent', () => {
+  const s = createShift(quiet({ rushSeconds: 10, drainExponent: 3 }), mulberry32(1))
+  s.state.time = 10
+  s.state.energy = 50
+  s.step(0.1)
+  expect(s.state.rush).toBeCloseTo(2.01)
+  expect(s.state.energy).toBeCloseTo(50 - 5 * 2.01 ** 3 * 0.1)
+})
+test('a drain exponent that is not positive falls back to linear', () => {
+  for (const drainExponent of [0, -2, NaN]) {
+    const s = createShift(quiet({ rushSeconds: 10, drainExponent }), mulberry32(1))
+    s.state.time = 10
+    s.state.energy = 50
+    s.step(0.1)
+    expect(s.state.energy).toBeCloseTo(50 - 5 * 2.01 * 0.1)
+  }
+})
+test('with the spawn ramp a linear drain no longer ends the shift', () => {
+  const state = popAll({ rushSeconds: 15, chaosRamp: 1.25, drainExponent: 1 })
+  expect(state.over).toBe(false)
+  expect(state.wrapped).toBeGreaterThan(5000)
+})
+test('with the spawn ramp a steeper drain still ends the shift', () => {
+  const state = popAll({ rushSeconds: 15, chaosRamp: 1.25, drainExponent: 3 })
+  expect(state.over).toBe(true)
+  expect(state.time).toBeLessThan(120)
+  expect(state.wrapped).toBeGreaterThan(100)
+})
+test('every upgrade bought and a bot that pops everything still ends the shift', () => {
+  const all = Object.fromEntries(UPGRADES.map((u) => [u.id, u.maxLevel]))
+  for (const tapsPerSecond of [4, 30]) {
+    const s = createShift({ ...computeStats(all), wrapPower: 1e9, zoneSize: 5000 }, mulberry32(7))
+    let sinceTap = 0
+    let peak = 0
+    while (!s.state.over && s.state.time < 300) {
+      s.step(1 / 30)
+      peak = Math.max(peak, s.state.presents.length)
+      sinceTap += 1 / 30
+      if (sinceTap >= 1 / tapsPerSecond) {
+        sinceTap -= 1 / tapsPerSecond
+        s.tap(FIELD_W / 2, FIELD_H / 2)
+      }
+    }
+    expect(s.state.over).toBe(true)
+    expect(s.state.time).toBeLessThan(120)
+    expect(s.state.wrapped).toBeGreaterThan(500)
+    expect(peak).toBeLessThanOrEqual(MAX_PRESENTS)
+  }
 })

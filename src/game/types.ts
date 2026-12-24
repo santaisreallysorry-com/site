@@ -91,6 +91,8 @@ export interface ShiftStats {
   ribbonRadius: number
   startPresents: number
   rushSeconds: number
+  chaosRamp: number
+  drainExponent: number
 }
 
 export interface Present {
@@ -127,6 +129,7 @@ export interface ShiftState {
   energy: number
   maxEnergy: number
   rush: number
+  chaos: number
   presents: Present[]
   zone: Zone | null
   cheer: number
