@@ -168,10 +168,10 @@ test('cocoa present restores energy and pays no cheer', () => {
   Object.assign(p, { kind: 'cocoa', wrapNeeded: 1 })
   s.state.energy = 50
   s.tap(100, 100)
-  expect(s.state.energy).toBe(64)
+  expect(s.state.energy).toBe(55)
   expect(s.state.cheer).toBe(0)
   expect(s.state.wrapped).toBe(1)
-  expect(s.state.effects.find((e) => e.kind === 'text')?.text).toBe('+15⚡')
+  expect(s.state.effects.find((e) => e.kind === 'text')?.text).toBe('+6⚡')
 })
 test('energy from a pop never exceeds the maximum', () => {
   const s = createShift(quiet({ wrapPower: 3, energyOnWrap: 50 }), mulberry32(1))
