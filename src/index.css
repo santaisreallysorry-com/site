@@ -351,3 +351,42 @@ body::after {
 .now-playing-next:active {
   transform: scale(0.92);
 }
+
+@media (hover: none) and (pointer: coarse) {
+  html {
+    height: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  body {
+    height: auto;
+    min-height: calc(100vh + 160px);
+    overflow: visible;
+    touch-action: pan-y;
+  }
+
+  #root {
+    position: fixed;
+    inset: 0;
+    height: auto;
+  }
+}
+
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  body {
+    touch-action: none;
+  }
+
+  #root {
+    position: static;
+    height: 100%;
+  }
+}
