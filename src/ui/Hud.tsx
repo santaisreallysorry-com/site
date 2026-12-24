@@ -14,6 +14,7 @@ export default function Hud({ data }: { data: HudData }) {
   const low = fraction < 0.25
   const energy = Math.max(0, Math.ceil(data.energy))
   const rush = Math.max(1, data.rush).toFixed(1)
+  const hot = data.rush >= 1.05
 
   return (
     <div className="hud">
@@ -32,23 +33,23 @@ export default function Hud({ data }: { data: HudData }) {
             <span className="hud-energy-value">{energy}</span>
           </div>
         </div>
-        <div className="hud-rush" aria-label="Rush">
+        <div className={hot ? 'hud-rush hud-rush-hot' : 'hud-rush'} aria-label="Rush">
           <span>Rush</span>
           <span className="hud-rush-value">×{rush}</span>
         </div>
       </div>
       <div className="hud-counters">
-        <div className="hud-counter" aria-label="Cheer">
+        <div className="hud-counter hud-counter-cheer" aria-label="Cheer">
           <span className="hud-icon">⭐</span>
           <span className="hud-value">{formatNumber(data.cheer)}</span>
         </div>
         {data.canes > 0 && (
-          <div className="hud-counter" aria-label="Candy Canes">
+          <div className="hud-counter hud-counter-canes" aria-label="Candy Canes">
             <span className="hud-icon">🍬</span>
             <span className="hud-value">{formatNumber(data.canes)}</span>
           </div>
         )}
-        <div className="hud-counter" aria-label="Wrapped">
+        <div className="hud-counter hud-counter-wrapped" aria-label="Wrapped">
           <span className="hud-icon">🎁</span>
           <span className="hud-value">{formatNumber(data.wrapped)}</span>
         </div>

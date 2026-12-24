@@ -28,13 +28,23 @@ export default function Title() {
           ⚙
         </button>
         <div className="title-head">
-          <h1 className="title-name">Wrapping Rush</h1>
-          <p className="title-pitch">Wrap fast, earn Cheer, load the sleigh.</p>
-          {save.won && (
-            <button type="button" className="title-badge" onClick={() => go('win')}>
-              Sleigh loaded · see score
+          <h1 className="title-name">
+            <span className="title-name-top">Wrapping</span>{' '}
+            <span className="title-name-rush">Rush</span>
+          </h1>
+          <p className="title-pitch">
+            The elves are sleeping it off. Wrap fast, earn Cheer and load the sleigh!
+          </p>
+          <div className="title-links">
+            {save.won && (
+              <button type="button" className="title-badge" onClick={() => go('win')}>
+                Sleigh loaded · see score
+              </button>
+            )}
+            <button type="button" className="btn title-letter" onClick={() => go('intro')}>
+              <span aria-hidden="true">✉️ </span>Santa's letter
             </button>
-          )}
+          </div>
         </div>
         <ol className="title-howto">
           {HOW_TO.map((line, i) => (

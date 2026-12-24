@@ -38,16 +38,10 @@ export interface Sfx {
   win(): void
 }
 
-export interface MuteStorage {
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
-}
-
 export interface SfxOptions {
   context?: () => BaseAudioContext | null
   time?: () => number
   random?: () => number
-  storage?: MuteStorage | null
 }
 
 export interface SfxEngine extends Sfx {
@@ -55,8 +49,6 @@ export interface SfxEngine extends Sfx {
   output(): AudioNode | null
   fault(): unknown
 }
-
-export const MUTE_KEY = 'wrapping-rush-muted'
 
 const MASTER_GAIN = 0.85
 const SHIMMER = 2.76
@@ -95,30 +87,6 @@ function browserContext(): BaseAudioContext | null {
   const scope = globalThis as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }
   const Ctor = scope.AudioContext ?? scope.webkitAudioContext
   return Ctor ? new Ctor({ latencyHint: 'interactive' }) : null
-}
-
-function browserStorage(): MuteStorage | null {
-  try {
-    return (globalThis as { localStorage?: MuteStorage }).localStorage ?? null
-  } catch {
-    return null
-  }
-}
-
-function loadMuted(storage: MuteStorage | null): boolean {
-  try {
-    return storage?.getItem(MUTE_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-function saveMuted(storage: MuteStorage | null, muted: boolean): void {
-  try {
-    storage?.setItem(MUTE_KEY, muted ? '1' : '0')
-  } catch {
-    return
-  }
 }
 
 function buildRig(ctx: BaseAudioContext, random: () => number, muted: boolean): Rig {
@@ -201,20 +169,11 @@ export function createSfx(options: SfxOptions = {}): SfxEngine {
 
   let rig: Rig | null = null
   let failed = false
-  let muted: boolean | null = null
-  let storage: MuteStorage | null | undefined = options.storage
+  let muted = false
   let resumedAt = -Infinity
   let fault: unknown = null
 
-  const store = (): MuteStorage | null => {
-    if (storage === undefined) storage = browserStorage()
-    return storage
-  }
-
-  const isMuted = (): boolean => {
-    if (muted === null) muted = loadMuted(store())
-    return muted
-  }
+  const isMuted = (): boolean => muted
 
   const play = (
     gate: Gate,
@@ -267,7 +226,6 @@ export function createSfx(options: SfxOptions = {}): SfxEngine {
 
     setMuted(next) {
       muted = next
-      saveMuted(store(), next)
       if (!rig) return
       try {
         const gain = rig.out.gain
@@ -416,4 +374,4 @@ export function createSfx(options: SfxOptions = {}): SfxEngine {
   }
 }
 
-export const sfx: Sfx = createSfx()
+export const sfx: SfxEngine = createSfx()

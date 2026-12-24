@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { MUTE_KEY, createSfx, sfx, type MuteStorage, type Sfx } from './sfx'
+import { createSfx, sfx, type Sfx } from './sfx'
 
 function fireAll(target: Sfx) {
   target.click()
@@ -13,21 +13,6 @@ function fireAll(target: Sfx) {
   target.exhausted()
   target.buy()
   target.win()
-}
-
-function fakeStorage(initial: Record<string, string> = {}) {
-  const data = new Map(Object.entries(initial))
-  let reads = 0
-  const storage: MuteStorage = {
-    getItem(key) {
-      reads += 1
-      return data.get(key) ?? null
-    },
-    setItem(key, value) {
-      data.set(key, value)
-    },
-  }
-  return { storage, data, reads: () => reads }
 }
 
 function fakeContext() {
@@ -101,7 +86,7 @@ test('the shared instance is safe without a browser, before and after unlock', (
 
 test('nothing is created until unlock, and only one context is ever made', () => {
   const { context, made } = fakeContext()
-  const engine = createSfx({ context, storage: null })
+  const engine = createSfx({ context })
   fireAll(engine)
   expect(made.contexts).toBe(0)
   expect(engine.context()).toBeNull()
@@ -119,7 +104,6 @@ test('nothing is created until unlock, and only one context is ever made', () =>
 test('a context that cannot be created is not retried', () => {
   let attempts = 0
   const engine = createSfx({
-    storage: null,
     context: () => {
       attempts += 1
       throw new Error('no audio')
@@ -129,7 +113,7 @@ test('a context that cannot be created is not retried', () => {
   engine.unlock()
   expect(() => fireAll(engine)).not.toThrow()
   expect(attempts).toBe(1)
-  const none = createSfx({ storage: null, context: () => null })
+  const none = createSfx({ context: () => null })
   none.unlock()
   expect(() => fireAll(none)).not.toThrow()
   expect(none.context()).toBeNull()
@@ -140,7 +124,7 @@ test('sounds are skipped while the context is suspended and no resume is pending
   let now = 0
   const spy = vi.spyOn(performance, 'now').mockImplementation(() => now * 1000)
   try {
-    const engine = createSfx({ context, storage: null })
+    const engine = createSfx({ context })
     engine.unlock()
     ctx.state = 'suspended'
     now = 10
@@ -157,7 +141,7 @@ test('sounds are skipped while the context is suspended and no resume is pending
 
 test('the first sounds on a new context wait for the compressor to settle', () => {
   const { context, made, ctx } = fakeContext()
-  const engine = createSfx({ context, storage: null })
+  const engine = createSfx({ context })
   engine.unlock()
   engine.pop(60)
   expect(made.starts.length).toBeGreaterThan(0)
@@ -171,7 +155,7 @@ test('the first sounds on a new context wait for the compressor to settle', () =
 test('every sound is rate limited', () => {
   const { context, made } = fakeContext()
   let now = 5
-  const engine = createSfx({ context, storage: null, time: () => now, random: () => 0.5 })
+  const engine = createSfx({ context, time: () => now, random: () => 0.5 })
   engine.unlock()
   const fire: Array<[string, () => void]> = [
     ['click', () => engine.click()],
@@ -203,7 +187,7 @@ test('every sound is rate limited', () => {
 test('dense pops fall back to a lean voice', () => {
   const { context, made } = fakeContext()
   let now = 0
-  const engine = createSfx({ context, storage: null, time: () => now, random: () => 0.5 })
+  const engine = createSfx({ context, time: () => now, random: () => 0.5 })
   engine.unlock()
   const costs: number[] = []
   for (let i = 0; i < 30; i += 1) {
@@ -220,7 +204,7 @@ test('dense pops fall back to a lean voice', () => {
 test('the voice cap drops quiet sounds first and never drops the important ones', () => {
   const { context, made } = fakeContext()
   let now = 1
-  const engine = createSfx({ context, storage: null, time: () => now, random: () => 0.5 })
+  const engine = createSfx({ context, time: () => now, random: () => 0.5 })
   engine.unlock()
   const count = (play: () => void) => {
     const before = made.sources
@@ -246,43 +230,18 @@ test('the voice cap drops quiet sounds first and never drops the important ones'
   expect(count(() => engine.wrap(0.5))).toBe(3)
 })
 
-test('mute is read lazily once, remembered, and stops new sounds', () => {
+test('sound starts on, and muting stops new sounds until it is turned back on', () => {
   const { context, made } = fakeContext()
-  const store = fakeStorage({ [MUTE_KEY]: '1' })
-  const engine = createSfx({ context, storage: store.storage, time: () => 1 })
-  expect(store.reads()).toBe(0)
-  expect(engine.isMuted()).toBe(true)
-  expect(engine.isMuted()).toBe(true)
-  expect(store.reads()).toBe(1)
+  const engine = createSfx({ context, time: () => 1 })
+  expect(engine.isMuted()).toBe(false)
   engine.unlock()
+  expect((engine.output() as GainNode).gain.value).toBe(1)
+  engine.setMuted(true)
   expect((engine.output() as GainNode).gain.value).toBe(0)
   fireAll(engine)
   expect(made.sources).toBe(0)
   engine.setMuted(false)
-  expect(store.data.get(MUTE_KEY)).toBe('0')
-  expect(engine.isMuted()).toBe(false)
   expect((engine.output() as GainNode).gain.value).toBe(1)
   fireAll(engine)
   expect(made.sources).toBeGreaterThan(0)
-  engine.setMuted(true)
-  expect(store.data.get(MUTE_KEY)).toBe('1')
-  expect((engine.output() as GainNode).gain.value).toBe(0)
-  expect(createSfx({ storage: store.storage }).isMuted()).toBe(true)
-})
-
-test('sound defaults to on, and broken storage is tolerated', () => {
-  expect(createSfx({ storage: fakeStorage().storage }).isMuted()).toBe(false)
-  expect(createSfx({ storage: null }).isMuted()).toBe(false)
-  const broken: MuteStorage = {
-    getItem() {
-      throw new Error('denied')
-    },
-    setItem() {
-      throw new Error('denied')
-    },
-  }
-  const engine = createSfx({ storage: broken })
-  expect(engine.isMuted()).toBe(false)
-  expect(() => engine.setMuted(true)).not.toThrow()
-  expect(engine.isMuted()).toBe(true)
 })

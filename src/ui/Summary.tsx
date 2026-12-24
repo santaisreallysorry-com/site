@@ -13,23 +13,26 @@ export default function Summary() {
   return (
     <div className="screen">
       <div className="scr-body summary-body">
-        <h1 className="scr-heading">Shift over</h1>
+        <div className="summary-head">
+          <h1 className="scr-heading summary-heading">You're too exhausted!</h1>
+          <p className="summary-sub">Cocoa break! Put your feet up and spend that Cheer.</p>
+        </div>
         <div className="summary-results">
-          <div className="summary-row">
+          <div className="summary-row summary-row-cheer">
             <span className="summary-icon">⭐</span>
             <span className="summary-value summary-cheer">+{formatNumber(cheer)}</span>
             <span className="summary-label">Cheer</span>
           </div>
           {canes > 0 && (
-            <div className="summary-row">
+            <div className="summary-row summary-row-canes">
               <span className="summary-icon">🍬</span>
               <span className="summary-value summary-canes">+{formatNumber(canes)}</span>
               <span className="summary-label">Candy Canes</span>
             </div>
           )}
-          <div className="summary-row">
+          <div className="summary-row summary-row-wrapped">
             <span className="summary-icon">🎁</span>
-            <span className="summary-value">{formatNumber(wrapped)}</span>
+            <span className="summary-value summary-wrapped">{formatNumber(wrapped)}</span>
             <span className="summary-label">Presents wrapped</span>
           </div>
         </div>

@@ -1,19 +1,10 @@
 import { useState } from 'react'
-import { sfx } from '../audio/sfx'
 import { useStore } from '../state/store'
 import './screens.css'
 
 export default function Settings({ onClose }: { onClose: () => void }) {
   const resetGame = useStore((s) => s.resetGame)
   const [confirming, setConfirming] = useState(false)
-  const [muted, setMuted] = useState(() => sfx.isMuted())
-
-  const onSound = () => {
-    const next = !muted
-    sfx.setMuted(next)
-    setMuted(next)
-    if (!next) sfx.click()
-  }
 
   const onReset = () => {
     if (!confirming) {
@@ -39,9 +30,6 @@ export default function Settings({ onClose }: { onClose: () => void }) {
             ? 'This erases all Cheer, Candy Canes and upgrades. It cannot be undone.'
             : 'Your progress is saved on this device.'}
         </p>
-        <button type="button" className="btn scr-btn" aria-pressed={!muted} onClick={onSound}>
-          {muted ? 'Sound: Off' : 'Sound: On'}
-        </button>
         <button
           type="button"
           className={confirming ? 'btn scr-btn settings-danger' : 'btn scr-btn'}

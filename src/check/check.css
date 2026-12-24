@@ -1,15 +1,23 @@
 :root {
-  --bg: #10231c;
-  --bg-2: #183328;
-  --panel: #1f4234;
-  --text: #f4efe2;
-  --muted: #a9bdb1;
-  --red: #d64541;
-  --green: #2ecc71;
-  --gold: #f1c40f;
+  --bg: #0a4533;
+  --bg-2: #0e5a41;
+  --panel: #137250;
+  --text: #fffaf0;
+  --muted: #cbe9d8;
+  --red: #e5202f;
+  --green: #27d86c;
+  --gold: #ffcb2e;
+  --red-bright: #ff5561;
+  --red-deep: #9c0b1e;
+  --green-deep: #073526;
+  --pink: #ff9aa5;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
-  background: var(--bg);
+  background:
+    radial-gradient(120% 320px at 50% 0%, rgba(255, 220, 110, 0.3), transparent 70%) top / 100%
+      320px no-repeat,
+    linear-gradient(180deg, #15835b 0%, #0a4533 100%) top / 100% 560px no-repeat,
+    var(--bg);
 }
 
 * {
@@ -18,7 +26,7 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: transparent;
 }
 
 .check {
@@ -30,6 +38,8 @@ body {
 .check h1 {
   margin: 0 0 20px;
   font-size: 26px;
+  color: var(--gold);
+  text-shadow: 0 2px 0 var(--red-deep);
 }
 
 .check h2 {
@@ -53,9 +63,13 @@ body {
   font-size: 20px;
   padding: 12px 14px;
   color: var(--text);
-  background: var(--bg-2);
-  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: var(--green-deep);
+  border: 2px solid rgba(255, 255, 255, 0.4);
   border-radius: 12px;
+}
+
+.check-form input::placeholder {
+  color: rgba(203, 233, 216, 0.6);
 }
 
 .check-form input:focus {
@@ -71,9 +85,11 @@ body {
   min-height: 52px;
   margin-top: 8px;
   color: var(--text);
-  background: var(--red);
-  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(180deg, var(--red-bright) 0%, var(--red) 52%, #c9122a 100%);
+  border: 2px solid rgba(255, 255, 255, 0.6);
   border-radius: 12px;
+  box-shadow: 0 4px 0 var(--red-deep);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   cursor: pointer;
 }
 
@@ -81,8 +97,9 @@ body {
   margin-top: 24px;
   padding: 16px;
   background: var(--bg-2);
-  border: 2px solid var(--red);
+  border: 2px solid var(--red-bright);
   border-radius: 12px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
 }
 
 .check-result[data-status='legit'] {
@@ -95,7 +112,7 @@ body {
 
 .check-result[data-status='mismatch'] h2,
 .check-result[data-status='invalid'] h2 {
-  color: var(--red);
+  color: var(--pink);
 }
 
 .check-result p {
@@ -161,4 +178,5 @@ body {
   min-height: 44px;
   padding: 0 16px;
   background: var(--panel);
+  box-shadow: 0 4px 0 var(--green-deep);
 }
