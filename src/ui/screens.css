@@ -350,6 +350,13 @@ button.title-badge:active {
   text-align: center;
 }
 
+.summary-icon .cane-icon {
+  display: block;
+  width: auto;
+  height: 1em;
+  margin: 0 auto;
+}
+
 .summary-value {
   font-family: var(--font-display);
   font-size: 38px;

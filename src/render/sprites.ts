@@ -1,4 +1,14 @@
 import type { PresentKind } from '../game/types'
+import {
+  CANE_BODY,
+  CANE_H,
+  CANE_OUTLINE,
+  CANE_OUTLINE_WIDTH,
+  CANE_RED,
+  CANE_STRIPES,
+  CANE_W,
+  CANE_WHITE,
+} from './cane'
 import { drawEmoji, roundRectPath, starPath, type Ctx } from './draw'
 import { CARDBOARD, type Look } from './look'
 
@@ -9,6 +19,8 @@ const BOW_LOOPS = new Path2D(
   'M0,0 C-18,-34 -52,-30 -48,-6 C-45,12 -18,10 0,0 Z M0,0 C18,-34 52,-30 48,-6 C45,12 18,10 0,0 Z',
 )
 const BOW_TAILS = new Path2D('M-4,2 L-24,32 L-9,27 L-2,9 Z M4,2 L24,32 L9,27 L2,9 Z')
+const CANE_BODY_PATH = new Path2D(CANE_BODY)
+const CANE_STRIPES_PATH = new Path2D(CANE_STRIPES)
 
 const cache = new Map<string, HTMLCanvasElement>()
 
@@ -32,6 +44,28 @@ export function emojiSprite(emoji: string, px: number): HTMLCanvasElement {
   const side = Math.ceil(size * 1.4)
   const { canvas, ctx } = canvasOf(side)
   drawEmoji(ctx, emoji, side / 2, side / 2, size)
+  cache.set(key, canvas)
+  return canvas
+}
+
+export function caneSprite(px: number): HTMLCanvasElement {
+  const side = Math.max(8, Math.round(px))
+  const key = `c|${side}`
+  const found = cache.get(key)
+  if (found) return found
+  if (cache.size > MAX_SPRITES) cache.clear()
+  const { canvas, ctx } = canvasOf(side)
+  const k = side / CANE_H
+  ctx.translate((side - CANE_W * k) / 2, 0)
+  ctx.scale(k, k)
+  ctx.fillStyle = CANE_WHITE
+  ctx.fill(CANE_BODY_PATH)
+  ctx.fillStyle = CANE_RED
+  ctx.fill(CANE_STRIPES_PATH)
+  ctx.lineWidth = CANE_OUTLINE_WIDTH
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = CANE_OUTLINE
+  ctx.stroke(CANE_BODY_PATH)
   cache.set(key, canvas)
   return canvas
 }

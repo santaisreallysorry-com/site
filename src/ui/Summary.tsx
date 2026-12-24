@@ -1,5 +1,6 @@
 import { formatNumber } from '../game/format'
 import { useStore } from '../state/store'
+import CaneIcon from './CaneIcon'
 import './screens.css'
 
 export default function Summary() {
@@ -25,7 +26,9 @@ export default function Summary() {
           </div>
           {canes > 0 && (
             <div className="summary-row summary-row-canes">
-              <span className="summary-icon">🍬</span>
+              <span className="summary-icon">
+                <CaneIcon />
+              </span>
               <span className="summary-value summary-canes">+{formatNumber(canes)}</span>
               <span className="summary-label">Candy Canes</span>
             </div>
@@ -39,7 +42,9 @@ export default function Summary() {
         <div className="summary-totals">
           <span className="summary-totals-label">You have</span>
           <span className="summary-total">⭐ {formatNumber(save.cheer)}</span>
-          <span className="summary-total">🍬 {formatNumber(save.canes)}</span>
+          <span className="summary-total" aria-label={`${formatNumber(save.canes)} Candy Canes`}>
+            <CaneIcon /> {formatNumber(save.canes)}
+          </span>
         </div>
         <div className="scr-actions">
           <button type="button" className="btn btn-primary scr-btn" onClick={() => go('tree')}>

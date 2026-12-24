@@ -14,6 +14,15 @@ export function roundRectPath(ctx: Ctx, x: number, y: number, w: number, h: numb
   ctx.closePath()
 }
 
+function textFont(size: number): string {
+  return `900 ${size}px ${TEXT_FONT}`
+}
+
+export function textWidth(ctx: Ctx, text: string, size: number): number {
+  ctx.font = textFont(size)
+  return ctx.measureText(text).width
+}
+
 export function outlinedText(
   ctx: Ctx,
   text: string,
@@ -23,7 +32,7 @@ export function outlinedText(
   fill: string,
   outline = 'rgba(24,10,16,0.92)',
 ): void {
-  ctx.font = `900 ${size}px ${TEXT_FONT}`
+  ctx.font = textFont(size)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.lineJoin = 'round'

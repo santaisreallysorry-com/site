@@ -1,8 +1,10 @@
+import { CANE_TOKEN } from './cane'
 import { starPath, type Ctx } from './draw'
 import { CONFETTI } from './look'
-import { emojiSprite } from './sprites'
+import { caneSprite, emojiSprite } from './sprites'
 
 const MAX_PARTICLES = 520
+const CANE_SCALE = 1.3
 
 type Shape = 'confetti' | 'spark' | 'ring' | 'emoji'
 
@@ -147,7 +149,10 @@ export function createParticles(): Particles {
         }
         if (p.shape === 'emoji') {
           if (emissiveOnly) continue
-          const sprite = emojiSprite(p.emoji, p.size * scale)
+          const sprite =
+            p.emoji === CANE_TOKEN
+              ? caneSprite(p.size * CANE_SCALE * scale)
+              : emojiSprite(p.emoji, p.size * scale)
           const side = (sprite.width / scale) * 1
           ctx.globalAlpha = Math.min(1, fade * 2)
           ctx.save()

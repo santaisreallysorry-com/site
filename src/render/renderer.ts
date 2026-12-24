@@ -1,11 +1,12 @@
 import { FIELD_H, FIELD_W } from '../game/engine'
 import type { Effect, Present, PresentKind, ShiftState, ShiftStats } from '../game/types'
 import { createBackground } from './background'
-import { drawEmoji, outlinedText, roundRectPath, type Ctx } from './draw'
+import { CANE_H, CANE_TOKEN, CANE_W } from './cane'
+import { drawEmoji, outlinedText, roundRectPath, textWidth, type Ctx } from './draw'
 import { itemFor } from './items'
 import { CONFETTI, GOLD, lookFor, stageOf, type Look } from './look'
 import { createParticles } from './particles'
-import { SPRITE_SPAN, clearSprites, presentSprite } from './sprites'
+import { SPRITE_SPAN, caneSprite, clearSprites, presentSprite } from './sprites'
 
 export interface RenderEvents {
   miss(): void
@@ -47,6 +48,47 @@ const SLOW_LIMIT = 90
 const MAX_SHAKE = 5
 const ZONE_COLOR = '#ffe680'
 const EPSILON = 1e-9
+const TEXT_SIZE = 16
+const TEXT_CANE_HEIGHT = 1.35
+const TEXT_CANE_GAP = 0.2
+
+function caneText(
+  ctx: Ctx,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  fill: string,
+  scale: number,
+  icons: boolean,
+): void {
+  const parts = text.split(CANE_TOKEN)
+  if (parts.length === 1) {
+    outlinedText(ctx, text, x, y, size, fill)
+    return
+  }
+  const height = size * TEXT_CANE_HEIGHT
+  const caneWidth = (height * CANE_W) / CANE_H
+  const gap = size * TEXT_CANE_GAP
+  const widths = parts.map((part) => textWidth(ctx, part, size))
+  let total = 0
+  for (let i = 0; i < parts.length; i++) {
+    total += widths[i]
+    if (i > 0) total += caneWidth + (parts[i - 1] ? gap : 0) + (parts[i] ? gap : 0)
+  }
+  const sprite = icons ? caneSprite(height * scale) : null
+  let left = x - total / 2
+  for (let i = 0; i < parts.length; i++) {
+    if (i > 0) {
+      if (parts[i - 1]) left += gap
+      if (sprite) ctx.drawImage(sprite, left + (caneWidth - height) / 2, y - height / 2, height, height)
+      left += caneWidth
+      if (parts[i]) left += gap
+    }
+    if (parts[i]) outlinedText(ctx, parts[i], left + widths[i] / 2, y, size, fill)
+    left += widths[i]
+  }
+}
 
 export function createRenderer(events: RenderEvents): Renderer {
   const background = createBackground()
@@ -151,7 +193,7 @@ export function createRenderer(events: RenderEvents): Renderer {
 
     if (state.canes > lastCanes) {
       events.cane()
-      particles.emoji(lastPopX, lastPopY, '🍬', 3, 16)
+      particles.emoji(lastPopX, lastPopY, CANE_TOKEN, 3, 16)
     }
     lastCanes = state.canes
 
@@ -260,12 +302,13 @@ export function createRenderer(events: RenderEvents): Renderer {
     ctx.globalAlpha = 1
   }
 
-  const paintTexts = (ctx: Ctx, state: ShiftState) => {
+  const paintTexts = (ctx: Ctx, state: ShiftState, glowPass: boolean) => {
     for (const effect of state.effects) {
       if (effect.kind !== 'text') continue
       const t = Math.min(1, effect.age / effect.ttl)
+      const y = effect.y - effect.size * 0.3 - 36 * t
       ctx.globalAlpha = 1 - t * t
-      outlinedText(ctx, effect.text, effect.x, effect.y - effect.size * 0.3 - 36 * t, 16, '#ffe680')
+      caneText(ctx, effect.text, effect.x, y, TEXT_SIZE, '#ffe680', scale, !glowPass)
     }
     ctx.globalAlpha = 1
   }
@@ -333,7 +376,7 @@ export function createRenderer(events: RenderEvents): Renderer {
       paintZone(ctx, state, stats, false)
       paintFlashes(ctx, state, false)
       particles.draw(ctx, scale, false)
-      paintTexts(ctx, state)
+      paintTexts(ctx, state, false)
 
       if (!lowQuality) {
         const k = scale / GLOW_DIVISOR
@@ -345,7 +388,7 @@ export function createRenderer(events: RenderEvents): Renderer {
         paintZone(glowCtxA, state, stats, true)
         paintFlashes(glowCtxA, state, true)
         particles.draw(glowCtxA, scale, true)
-        paintTexts(glowCtxA, state)
+        paintTexts(glowCtxA, state, true)
 
         glowCtxB.setTransform(1, 0, 0, 1, 0, 0)
         glowCtxB.clearRect(0, 0, glowB.width, glowB.height)

@@ -5,6 +5,7 @@ import { canBuy, isVisible, levelOf } from '../game/economy'
 import { formatNumber } from '../game/format'
 import type { Levels, UpgradeId } from '../game/types'
 import { useStore } from '../state/store'
+import CaneIcon from './CaneIcon'
 import NodePanel from './NodePanel'
 import './tree.css'
 
@@ -377,7 +378,7 @@ export default function TreeScreen() {
       <div className="tree-top">
         <span aria-label={`${formatNumber(save.cheer)} Cheer`}>⭐ {formatNumber(save.cheer)}</span>
         <span aria-label={`${formatNumber(save.canes)} Candy Canes`}>
-          🍬 {formatNumber(save.canes)}
+          <CaneIcon /> {formatNumber(save.canes)}
         </span>
       </div>
       <div

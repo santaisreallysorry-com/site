@@ -3,6 +3,7 @@ import { canBuy, costOf, levelOf } from '../game/economy'
 import { formatNumber } from '../game/format'
 import type { UpgradeId } from '../game/types'
 import { useStore } from '../state/store'
+import CaneIcon from './CaneIcon'
 
 interface Props {
   id: UpgradeId
@@ -16,9 +17,12 @@ export default function NodePanel({ id, onClose }: Props) {
   const level = levelOf(save.levels, id)
   const maxed = level >= def.maxLevel
   const isRoot = id === 'workshopKey'
-  const price = maxed
-    ? ''
-    : `${def.currency === 'cheer' ? '⭐' : '🍬'} ${formatNumber(costOf(id, level))}`
+  const cost = formatNumber(costOf(id, level))
+  const price = (
+    <>
+      {def.currency === 'cheer' ? '⭐' : <CaneIcon />} {cost}
+    </>
+  )
   const currencyName = def.currency === 'cheer' ? 'Cheer' : 'Candy Canes'
   const missing = def.requires
     .filter((req) => levelOf(save.levels, req) === 0)
@@ -51,9 +55,10 @@ export default function NodePanel({ id, onClose }: Props) {
           type="button"
           className="btn btn-primary node-panel-buy"
           disabled={!canBuy(save, id)}
+          aria-label={maxed ? undefined : `Buy for ${cost} ${currencyName}`}
           onClick={() => buyUpgrade(id)}
         >
-          {maxed ? 'Maxed' : `Buy ${price}`}
+          {maxed ? 'Maxed' : <>Buy {price}</>}
         </button>
       )}
     </div>
