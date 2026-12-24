@@ -1,3 +1,148 @@
+import { useEffect, useRef, useState } from 'react'
+import { createShift, FIELD_H, FIELD_W } from '../game/engine'
+import { mulberry32 } from '../game/rng'
+import { computeStats } from '../game/stats'
+import type { Shift, ShiftState } from '../game/types'
+import { drawShift } from '../render/renderer'
+import { useStore } from '../state/store'
+import Hud, { type HudData } from './Hud'
+import './shift.css'
+
+const HUD_INTERVAL = 0.1
+const END_DELAY_MS = 600
+const MAX_FRAME_SECONDS = 0.1
+
+const EMPTY_HUD: HudData = { energy: 1, maxEnergy: 1, cheer: 0, canes: 0, wrapped: 0 }
+
+function snapshot(state: ShiftState): HudData {
+  return {
+    energy: state.energy,
+    maxEnergy: state.maxEnergy,
+    cheer: state.cheer,
+    canes: state.canes,
+    wrapped: state.wrapped,
+  }
+}
+
 export default function ShiftScreen() {
-  return <div className="screen">ShiftScreen</div>
+  const fieldRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const shiftRef = useRef<Shift | null>(null)
+  const frameRef = useRef(0)
+  const [hud, setHud] = useState<HudData>(EMPTY_HUD)
+
+  useEffect(() => {
+    const field = fieldRef.current
+    const canvas = canvasRef.current
+    if (!field || !canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const stats = computeStats(useStore.getState().save.levels)
+    const shift = createShift(stats, mulberry32(Date.now()))
+    shiftRef.current = shift
+    setHud(snapshot(shift.state))
+
+    let ending = false
+    let endTimer: number | undefined
+    let lastTime: number | undefined
+    let hudClock = 0
+
+    const draw = () => {
+      drawShift(ctx, shift.state, stats, canvas.width, canvas.height)
+    }
+
+    const resize = () => {
+      const availableW = field.clientWidth
+      const availableH = field.clientHeight
+      if (availableW <= 0 || availableH <= 0) return
+      const scale = Math.min(availableW / FIELD_W, availableH / FIELD_H)
+      const cssW = Math.max(1, Math.floor(FIELD_W * scale))
+      const cssH = Math.max(1, Math.floor(FIELD_H * scale))
+      const ratio = window.devicePixelRatio || 1
+      const pixelW = Math.max(1, Math.round(cssW * ratio))
+      const pixelH = Math.max(1, Math.round(cssH * ratio))
+      canvas.style.width = `${cssW}px`
+      canvas.style.height = `${cssH}px`
+      if (canvas.width !== pixelW || canvas.height !== pixelH) {
+        canvas.width = pixelW
+        canvas.height = pixelH
+      }
+      draw()
+    }
+
+    const beginEnding = () => {
+      ending = true
+      setHud(snapshot(shift.state))
+      endTimer = window.setTimeout(() => {
+        endTimer = undefined
+        const state = shift.state
+        useStore.getState().finishShift({
+          cheer: state.cheer,
+          canes: state.canes,
+          wrapped: state.wrapped,
+          seconds: state.time,
+        })
+      }, END_DELAY_MS)
+    }
+
+    const frame = (now: number) => {
+      frameRef.current = requestAnimationFrame(frame)
+      const elapsed = lastTime === undefined ? 0 : Math.max(0, (now - lastTime) / 1000)
+      lastTime = now
+      const state = shift.state
+      if (!state.over && elapsed > 0) shift.step(Math.min(MAX_FRAME_SECONDS, elapsed))
+      draw()
+      if (ending) return
+      if (shift.state.over) {
+        beginEnding()
+        return
+      }
+      hudClock += elapsed
+      if (hudClock >= HUD_INTERVAL) {
+        hudClock = 0
+        setHud(snapshot(shift.state))
+      }
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
+      event.preventDefault()
+      if (event.pointerType === 'mouse' && event.button !== 0) return
+      if (shift.state.over) return
+      const rect = canvas.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return
+      const x = ((event.clientX - rect.left) / rect.width) * FIELD_W
+      const y = ((event.clientY - rect.top) / rect.height) * FIELD_H
+      shift.tap(x, y)
+    }
+
+    const onContextMenu = (event: Event) => {
+      event.preventDefault()
+    }
+
+    const observer = new ResizeObserver(resize)
+    observer.observe(field)
+    resize()
+    canvas.addEventListener('pointerdown', onPointerDown)
+    canvas.addEventListener('contextmenu', onContextMenu)
+    frameRef.current = requestAnimationFrame(frame)
+
+    return () => {
+      cancelAnimationFrame(frameRef.current)
+      if (endTimer !== undefined) window.clearTimeout(endTimer)
+      observer.disconnect()
+      canvas.removeEventListener('pointerdown', onPointerDown)
+      canvas.removeEventListener('contextmenu', onContextMenu)
+      if (shiftRef.current === shift) shiftRef.current = null
+    }
+  }, [])
+
+  return (
+    <div className="screen shift-screen">
+      <Hud data={hud} />
+      <div className="shift-field" ref={fieldRef}>
+        <canvas className="shift-canvas" ref={canvasRef} />
+      </div>
+    </div>
+  )
 }

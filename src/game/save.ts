@@ -1,19 +1,79 @@
-import type { SaveData } from './types'
+import type { Levels, SaveData } from './types'
 
 export const SAVE_KEY = 'tinsel-rush-save'
 
 export function newSave(): SaveData {
-  throw new Error('not implemented')
+  return {
+    version: 1,
+    cheer: 0,
+    canes: 0,
+    levels: {},
+    won: false,
+    stats: { shifts: 0, wrapped: 0, cheerEarned: 0, playSeconds: 0 },
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+function readLevels(value: unknown): Levels {
+  if (!isRecord(value)) return {}
+  const levels: Record<string, number> = {}
+  for (const [id, level] of Object.entries(value)) {
+    if (isNumber(level)) levels[id] = level
+  }
+  return levels as Levels
+}
+
+function readStats(value: unknown, fallback: SaveData['stats']): SaveData['stats'] {
+  if (!isRecord(value)) return fallback
+  return {
+    shifts: isNumber(value.shifts) ? value.shifts : fallback.shifts,
+    wrapped: isNumber(value.wrapped) ? value.wrapped : fallback.wrapped,
+    cheerEarned: isNumber(value.cheerEarned) ? value.cheerEarned : fallback.cheerEarned,
+    playSeconds: isNumber(value.playSeconds) ? value.playSeconds : fallback.playSeconds,
+  }
 }
 
 export function loadSave(): SaveData {
-  throw new Error('not implemented')
+  const fresh = newSave()
+  try {
+    const raw = globalThis.localStorage.getItem(SAVE_KEY)
+    if (!raw) return fresh
+    const data: unknown = JSON.parse(raw)
+    if (!isRecord(data)) return fresh
+    if (data.version !== 1) return fresh
+    if (!isNumber(data.cheer) || !isNumber(data.canes)) return fresh
+    return {
+      version: 1,
+      cheer: data.cheer,
+      canes: data.canes,
+      levels: readLevels(data.levels),
+      won: data.won === true,
+      stats: readStats(data.stats, fresh.stats),
+    }
+  } catch {
+    return fresh
+  }
 }
 
 export function writeSave(save: SaveData): void {
-  throw new Error('not implemented')
+  try {
+    globalThis.localStorage.setItem(SAVE_KEY, JSON.stringify(save))
+  } catch {
+    return
+  }
 }
 
 export function clearSave(): void {
-  throw new Error('not implemented')
+  try {
+    globalThis.localStorage.removeItem(SAVE_KEY)
+  } catch {
+    return
+  }
 }
