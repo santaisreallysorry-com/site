@@ -1,5 +1,5 @@
-import { memo, useEffect, useState } from 'react'
 import { formatNumber } from '../game/format'
+import TipsyElves from './TipsyElves'
 
 export interface HudData {
   energy: number
@@ -8,63 +8,10 @@ export interface HudData {
   cheer: number
   canes: number
   wrapped: number
+  wrappedTotal: number
   taps: number
   tapRate: number
 }
-
-const QUIP_INTERVAL_MS = 3600
-
-const QUIPS = [
-  'hic!',
-  'one more nog...',
-  "where's my hat?",
-  "floor's spinning",
-  'I wrapped my shoe',
-  "shh, he's napping",
-  'is it Tuesday?',
-  'tape tastes minty',
-  "I'm fine. FINE.",
-  "nog o'clock!",
-  'which end is up?',
-  "don't tell Santa",
-  'that bow winked',
-  'hic... pardon',
-]
-
-const TipsyElves = memo(function TipsyElves() {
-  const [quip, setQuip] = useState(0)
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setQuip((current) => (current + 1) % QUIPS.length)
-    }, QUIP_INTERVAL_MS)
-    return () => window.clearInterval(timer)
-  }, [])
-
-  return (
-    <div className="hud-elves" aria-hidden="true">
-      <div className="hud-elves-bubble" key={quip}>
-        {QUIPS[quip]}
-      </div>
-      <div className="hud-elves-swing">
-        <span>🧝‍♀️</span>
-      </div>
-      <div className="hud-elves-floor">
-        <span className="hud-elf hud-elf-tipsy">
-          <span className="hud-elf-body">🧝</span>
-          <span className="hud-elf-drink">🥛</span>
-        </span>
-        <span className="hud-elf hud-elf-asleep">
-          <span className="hud-elf-body">🧝‍♂️</span>
-          <span className="hud-elf-gift">🎁</span>
-          <span className="hud-elf-z hud-elf-z1">z</span>
-          <span className="hud-elf-z hud-elf-z2">z</span>
-          <span className="hud-elf-z hud-elf-z3">Z</span>
-        </span>
-      </div>
-    </div>
-  )
-})
 
 export default function Hud({ data }: { data: HudData }) {
   const fraction = data.maxEnergy > 0 ? Math.min(1, Math.max(0, data.energy / data.maxEnergy)) : 0
@@ -123,6 +70,11 @@ export default function Hud({ data }: { data: HudData }) {
             <span className="hud-stat-icon">⚡</span>
             <span className="hud-stat-label">Per sec</span>
             <span className="hud-stat-value">{tapRate}</span>
+          </div>
+          <div className="hud-stat hud-stat-total" aria-label="All-time presents wrapped">
+            <span className="hud-stat-icon">🏆</span>
+            <span className="hud-stat-label">All-time</span>
+            <span className="hud-stat-value">{formatNumber(data.wrappedTotal)}</span>
           </div>
         </div>
         <TipsyElves />

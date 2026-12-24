@@ -31,11 +31,17 @@ const EMPTY_HUD: HudData = {
   cheer: 0,
   canes: 0,
   wrapped: 0,
+  wrappedTotal: 0,
   taps: 0,
   tapRate: 0,
 }
 
-function snapshot(state: ShiftState, taps: number, tapRate: number): HudData {
+function snapshot(
+  state: ShiftState,
+  wrappedBefore: number,
+  taps: number,
+  tapRate: number,
+): HudData {
   return {
     energy: state.energy,
     maxEnergy: state.maxEnergy,
@@ -43,6 +49,7 @@ function snapshot(state: ShiftState, taps: number, tapRate: number): HudData {
     cheer: state.cheer,
     canes: state.canes,
     wrapped: state.wrapped,
+    wrappedTotal: wrappedBefore + state.wrapped,
     taps,
     tapRate,
   }
@@ -54,7 +61,10 @@ export default function ShiftScreen() {
   const shiftRef = useRef<Shift | null>(null)
   const frameRef = useRef(0)
   const pausedRef = useRef(false)
-  const [hud, setHud] = useState<HudData>(EMPTY_HUD)
+  const [hud, setHud] = useState<HudData>(() => ({
+    ...EMPTY_HUD,
+    wrappedTotal: useStore.getState().save.stats.wrapped,
+  }))
   const needsRotate = useNeedsRotate()
 
   useEffect(() => {
@@ -68,11 +78,13 @@ export default function ShiftScreen() {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const stats = computeStats(useStore.getState().save.levels)
+    const save = useStore.getState().save
+    const stats = computeStats(save.levels)
+    const wrappedBefore = save.stats.wrapped
     const shift = createShift(stats, mulberry32(Date.now()))
     shiftRef.current = shift
     if (import.meta.env.DEV) (window as DevWindow).__shift = shift
-    setHud(snapshot(shift.state, 0, 0))
+    setHud(snapshot(shift.state, wrappedBefore, 0, 0))
 
     let ending = false
     let endTimer: number | undefined
@@ -84,7 +96,7 @@ export default function ShiftScreen() {
     const updateHud = () => {
       const cutoff = performance.now() - TAP_WINDOW_MS
       while (tapTimes.length > 0 && tapTimes[0] < cutoff) tapTimes.shift()
-      setHud(snapshot(shift.state, taps, tapTimes.length / (TAP_WINDOW_MS / 1000)))
+      setHud(snapshot(shift.state, wrappedBefore, taps, tapTimes.length / (TAP_WINDOW_MS / 1000)))
     }
 
     const renderer = createRenderer({
