@@ -36,6 +36,7 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
     canes: 0,
     wrapped: 0,
     over: false,
+    started: false,
     secondWindUsed: false,
     effects: [],
   }
@@ -160,6 +161,7 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
   const tap = (rawX: number, rawY: number) => {
     if (state.over) return
     if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) return
+    state.started = true
     const previous = state.zone
     const zone: Zone = { x: clamp(rawX, 0, FIELD_W), y: clamp(rawY, 0, FIELD_H), size: stats.zoneSize }
     state.energy -= stats.tapCost
@@ -184,6 +186,10 @@ export function createShift(stats: ShiftStats, rng: Rng): Shift {
     if (state.over) return
     if (!(rawDt > 0)) return
     const dt = Math.min(rawDt, MAX_DT)
+    if (!state.started) {
+      for (const p of state.presents) move(p, dt)
+      return
+    }
     state.time += dt
     state.rush = 1 + state.time / rushSeconds
     state.chaos = 1 + (state.rush - 1) * chaosRamp

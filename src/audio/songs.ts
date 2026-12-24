@@ -41,7 +41,7 @@ export const SONGS: Song[] = [
   },
   {
     name: 'Deck the Halls',
-    bpm: 152,
+    bpm: 160,
     beatsPerBar: 4,
     score: [
       DECK_LINE,
@@ -62,7 +62,7 @@ export const SONGS: Song[] = [
   },
   {
     name: 'Joy to the World',
-    bpm: 104,
+    bpm: 120,
     beatsPerBar: 2,
     score: [
       'C5:1 B4:.75 A4:.25 | G4:1.5 F4:.5 | E4:1 D4:1 | C4:1.5 G4:.5 | A4:1.5 A4:.5 | B4:1.5 B4:.5 | C5:1.5 C5:.5',
@@ -73,7 +73,7 @@ export const SONGS: Song[] = [
   },
   {
     name: 'Silent Night',
-    bpm: 92,
+    bpm: 112,
     beatsPerBar: 3,
     score: [
       SILENT_OPEN,
@@ -85,7 +85,7 @@ export const SONGS: Song[] = [
   },
   {
     name: 'Good King Wenceslas',
-    bpm: 132,
+    bpm: 148,
     beatsPerBar: 4,
     score: [
       WENCESLAS_LINE,
@@ -96,13 +96,13 @@ export const SONGS: Song[] = [
   },
   {
     name: 'Angels We Have Heard on High',
-    bpm: 124,
+    bpm: 140,
     beatsPerBar: 4,
     score: [ANGELS_VERSE, ANGELS_VERSE, ANGELS_GLORIA, ANGELS_GLORIA, 'F4:4'].join(' | '),
   },
   {
     name: 'The First Noel',
-    bpm: 112,
+    bpm: 130,
     beatsPerBar: 3,
     score: [
       NOEL_LINE,

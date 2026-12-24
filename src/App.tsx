@@ -1,5 +1,6 @@
 import { useStore } from './state/store'
 import Intro from './ui/Intro'
+import NowPlaying from './ui/NowPlaying'
 import RotateHint from './ui/RotateHint'
 import ShiftScreen from './ui/ShiftScreen'
 import Summary from './ui/Summary'
@@ -21,6 +22,7 @@ export default function App() {
   return (
     <>
       <CurrentScreen />
+      <NowPlaying />
       <RotateHint />
     </>
   )

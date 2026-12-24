@@ -83,7 +83,7 @@ function installBot(options: BotOptions): void {
     if (!shift || !canvas) return
     if (shift !== current) {
       current = shift
-      nextTap = options.tapInterval
+      nextTap = 0
     }
     const state = shift.state
     while (!state.over && state.time >= nextTap) {

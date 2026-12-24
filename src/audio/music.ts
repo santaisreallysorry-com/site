@@ -7,13 +7,17 @@ const GAP_SECONDS = 1.6
 const FIRST_DELAY = 0.6
 const MUSIC_GAIN = 0.55
 const BEHIND_LIMIT = 0.25
+const SKIP_DELAY = 0.2
+const FADE_SECONDS = 0.03
 
-type Voice = 'bells' | 'chip' | 'organ'
-const VOICES: Voice[] = ['bells', 'chip', 'organ']
+type Voice = 'bells' | 'chip' | 'flute'
+const VOICES: Voice[] = ['bells', 'chip', 'flute']
 
 export interface Music {
   start(): void
+  next(): void
   nowPlaying(): string | null
+  subscribe(listener: (name: string) => void): () => void
 }
 
 type Source = Pick<SfxEngine, 'context' | 'output'>
@@ -62,10 +66,10 @@ function playNote(ctx: BaseAudioContext, out: AudioNode, voice: Voice, midi: num
     partial(ctx, out, 'triangle', hz / 2, at, 0.05, 0.005, hold, 0.05)
     return
   }
-  const hold = Math.max(0.03, dur * 0.88 - 0.05)
-  partial(ctx, out, 'triangle', hz, at, 0.09, 0.02, hold, 0.09)
-  partial(ctx, out, 'sine', hz * 2, at, 0.028, 0.02, hold, 0.09)
-  partial(ctx, out, 'sine', hz / 2, at, 0.04, 0.02, hold, 0.09)
+  const hold = Math.max(0.03, dur * 0.86 - 0.06)
+  partial(ctx, out, 'sine', hz, at, 0.1, 0.03, hold, 0.12)
+  partial(ctx, out, 'triangle', hz, at, 0.03, 0.03, hold, 0.1)
+  partial(ctx, out, 'sine', hz * 2, at, 0.012, 0.03, hold, 0.08)
 }
 
 function sleighBell(ctx: BaseAudioContext, out: AudioNode, at: number, accent: boolean): void {
@@ -76,7 +80,9 @@ function sleighBell(ctx: BaseAudioContext, out: AudioNode, at: number, accent: b
 
 export function createMusic(source: Source, random: () => number = Math.random): Music {
   const queue: number[] = []
+  const listeners = new Set<(name: string) => void>()
   let bus: GainNode | null = null
+  let songBus: GainNode | null = null
   let timer: ReturnType<typeof setInterval> | null = null
   let notes: Note[] = []
   let index = 0
@@ -100,11 +106,17 @@ export function createMusic(source: Source, random: () => number = Math.random):
     voice = VOICES[Math.floor(random() * VOICES.length)]
     nextTime = at
     name = song.name
+    const ctx = source.context()
+    if (ctx && bus) {
+      songBus = ctx.createGain()
+      songBus.connect(bus)
+    }
+    for (const listener of listeners) listener(song.name)
   }
 
   const tick = () => {
     const ctx = source.context()
-    if (!ctx || !bus || ctx.state !== 'running') return
+    if (!ctx || !bus || !songBus || ctx.state !== 'running') return
     const now = ctx.currentTime
     if (nextTime < now - BEHIND_LIMIT) nextTime = now + 0.08
     while (nextTime < now + LOOKAHEAD) {
@@ -115,9 +127,9 @@ export function createMusic(source: Source, random: () => number = Math.random):
       const note = notes[index]
       index += 1
       const dur = note.beats * secondsPerBeat
-      if (note.midi !== null) playNote(ctx, bus, voice, note.midi, nextTime, dur)
+      if (note.midi !== null) playNote(ctx, songBus, voice, note.midi, nextTime, dur)
       if (Math.abs(beat - Math.round(beat)) < 1e-6) {
-        sleighBell(ctx, bus, nextTime, Math.round(beat) % beatsPerBar === 0)
+        sleighBell(ctx, songBus, nextTime, Math.round(beat) % beatsPerBar === 0)
       }
       beat += note.beats
       nextTime += dur
@@ -147,7 +159,28 @@ export function createMusic(source: Source, random: () => number = Math.random):
         else void live.resume?.().catch(() => {})
       })
     },
+    next() {
+      const ctx = source.context()
+      if (!timer || !ctx || !bus) return
+      const old = songBus
+      if (old) {
+        try {
+          old.gain.setTargetAtTime(0, ctx.currentTime, FADE_SECONDS)
+        } catch {
+          old.gain.value = 0
+        }
+        setTimeout(() => old.disconnect(), 400)
+      }
+      loadNext(ctx.currentTime + SKIP_DELAY)
+    },
     nowPlaying: () => name,
+    subscribe(listener) {
+      listeners.add(listener)
+      if (name) listener(name)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
   }
 }
 

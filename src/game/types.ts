@@ -136,6 +136,7 @@ export interface ShiftState {
   canes: number
   wrapped: number
   over: boolean
+  started: boolean
   secondWindUsed: boolean
   effects: Effect[]
 }

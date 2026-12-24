@@ -1,3 +1,21 @@
+@property --tree-x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --tree-y {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --tree-k {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
 .tree-screen [data-branch='root'] {
   --branch: var(--paper);
 }
@@ -54,6 +72,42 @@
   overflow: hidden;
   touch-action: none;
   cursor: grab;
+  background-image:
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--gold) 32%, transparent) 0 1.5px,
+      transparent 2.5px
+    ),
+    radial-gradient(
+      120% 90% at 50% 45%,
+      transparent 35%,
+      color-mix(in srgb, var(--bg) 78%, transparent) 100%
+    ),
+    linear-gradient(
+      color-mix(in srgb, var(--bg) 42%, transparent),
+      color-mix(in srgb, var(--bg) 42%, transparent)
+    );
+  background-size:
+    calc(92px * var(--tree-k)) calc(92px * var(--tree-k)),
+    100% 100%,
+    100% 100%;
+  background-position:
+    calc(50% + var(--tree-x) + 46px * var(--tree-k))
+      calc(50% + var(--tree-y) + 46px * var(--tree-k)),
+    0 0,
+    0 0;
+  background-repeat: repeat, no-repeat, no-repeat;
+}
+
+.tree-map:active {
+  cursor: grabbing;
+}
+
+.tree-map.is-smooth {
+  transition:
+    --tree-x 0.2s ease-out,
+    --tree-y 0.2s ease-out,
+    --tree-k 0.2s ease-out;
 }
 
 .tree-layer {
@@ -62,7 +116,10 @@
   top: 50%;
   width: 0;
   height: 0;
-  will-change: transform;
+}
+
+.tree-layer.is-smooth {
+  transition: transform 0.2s ease-out;
 }
 
 .tree-lines {
@@ -74,14 +131,37 @@
 }
 
 .tree-lines line {
-  stroke: var(--branch);
-  stroke-width: 3;
+  fill: none;
   stroke-linecap: round;
-  opacity: 0.3;
 }
 
-.tree-lines line.is-owned {
-  opacity: 0.85;
+.tree-line-case {
+  stroke: color-mix(in srgb, var(--bg) 80%, transparent);
+  stroke-width: 7;
+}
+
+.tree-line {
+  stroke: var(--branch);
+  stroke-width: 4;
+  stroke-dasharray: 0.1 7;
+  stroke-dashoffset: -4.5;
+}
+
+.is-owned > .tree-line-case {
+  stroke-width: 11;
+}
+
+.is-owned > .tree-line {
+  stroke: var(--branch);
+  stroke-width: 7;
+  stroke-dasharray: none;
+}
+
+.tree-line-lights {
+  stroke: var(--paper);
+  stroke-width: 2.5;
+  stroke-dasharray: 0.1 8;
+  stroke-dashoffset: -4;
 }
 
 .tree-node {
@@ -94,12 +174,19 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   font: inherit;
-  color: var(--text);
-  background: var(--bg-2);
-  border: 2px solid var(--branch);
+  color: var(--muted);
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--branch) 16%, var(--bg)),
+    color-mix(in srgb, var(--branch) 4%, var(--bg))
+  );
+  border: 2px solid color-mix(in srgb, var(--branch) 62%, var(--bg));
   border-radius: var(--radius);
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--branch) 30%, var(--bg)),
+    0 7px 10px color-mix(in srgb, var(--bg) 75%, transparent);
   appearance: none;
   -webkit-appearance: none;
   touch-action: none;
@@ -109,7 +196,7 @@
 .tree-node-name {
   max-width: 100%;
   font-size: 9.5px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.03em;
   text-align: center;
@@ -122,64 +209,131 @@
 }
 
 .tree-node-level {
+  padding: 2px 7px;
+  border-radius: 999px;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  opacity: 0.85;
+  background: color-mix(in srgb, var(--branch) 22%, transparent);
+}
+
+.tree-node.is-owned {
+  color: var(--text);
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--branch) 74%, black),
+    color-mix(in srgb, var(--branch) 48%, black)
+  );
+  border-color: var(--branch);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--paper) 28%, transparent),
+    0 3px 0 color-mix(in srgb, var(--branch) 45%, var(--bg)),
+    0 7px 10px color-mix(in srgb, var(--bg) 75%, transparent);
+}
+
+.tree-node.is-owned .tree-node-level {
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
 }
 
 .tree-node.is-maxed {
-  background: var(--branch);
   color: var(--bg);
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--branch) 72%, var(--paper)),
+    var(--branch) 60%
+  );
+  border-color: color-mix(in srgb, var(--branch) 45%, var(--paper));
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--paper) 55%, transparent),
+    0 3px 0 color-mix(in srgb, var(--branch) 55%, var(--bg)),
+    0 7px 10px color-mix(in srgb, var(--bg) 75%, transparent);
+}
+
+.tree-node.is-maxed .tree-node-level {
+  color: var(--paper);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
 }
 
 .tree-node.is-affordable {
-  background: color-mix(in srgb, var(--branch) 24%, var(--bg-2));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--branch) 40%, transparent);
+  color: var(--text);
+  border-color: var(--branch);
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--gold) 55%, var(--bg)),
+    0 0 14px 2px color-mix(in srgb, var(--gold) 60%, transparent);
+}
+
+.tree-node.is-affordable:not(.is-owned) {
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--branch) 42%, black),
+    color-mix(in srgb, var(--branch) 24%, black)
+  );
 }
 
 .tree-node.is-affordable::after {
   content: '';
   position: absolute;
   inset: -8px;
-  border: 2px solid var(--branch);
+  border: 2px solid var(--gold);
   border-radius: calc(var(--radius) + 6px);
   pointer-events: none;
   animation: tree-pulse 1.8s ease-in-out infinite;
 }
 
-.tree-node.is-dim,
 .tree-node.is-locked {
-  color: var(--muted);
-  border-color: color-mix(in srgb, var(--branch) 45%, var(--bg));
+  color: color-mix(in srgb, var(--muted) 75%, var(--bg));
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--branch) 50%, var(--bg));
+  box-shadow: none;
 }
 
-.tree-node.is-locked {
-  border-style: dashed;
-  background: var(--bg);
+.tree-node.is-locked .tree-node-level {
+  background: none;
 }
 
 .tree-node.is-selected,
 .tree-node:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
+  outline: 3px solid var(--paper);
+  outline-offset: 3px;
 }
 
 .tree-node-tick {
   position: absolute;
-  top: -7px;
-  right: -7px;
-  width: 18px;
-  height: 18px;
+  top: -8px;
+  right: -8px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: var(--text);
+  background: var(--gold);
   color: var(--bg);
   box-shadow: 0 0 0 2px var(--bg);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
-  line-height: 18px;
+  line-height: 20px;
   text-align: center;
+}
+
+.tree-node.is-affordable .tree-node-tick {
+  animation: tree-twinkle 1.8s ease-in-out infinite;
+}
+
+.tree-node.is-locked .tree-node-tick {
+  background: var(--bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--branch) 50%, var(--bg));
+  font-size: 10px;
+}
+
+.tree-node-burst {
+  position: absolute;
+  inset: -4px;
+  border: 3px solid var(--gold);
+  border-radius: calc(var(--radius) + 4px);
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--gold) 70%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  animation: tree-burst 0.55s ease-out;
 }
 
 @keyframes tree-pulse {
@@ -189,15 +343,158 @@
     transform: scale(0.95);
   }
   50% {
-    opacity: 0.8;
+    opacity: 0.9;
     transform: scale(1.02);
   }
+}
+
+@keyframes tree-twinkle {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.2);
+  }
+}
+
+@keyframes tree-burst {
+  from {
+    opacity: 1;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+.tree-overlay {
+  grid-area: 2 / 1;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tree-gesture-hint {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  right: 0;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  margin: 0 auto;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  border-radius: 999px;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--bg) 70%, transparent);
+  animation: tree-hint-in 0.35s ease-out both;
+}
+
+.tree-gesture-hint.is-fading {
+  animation: tree-hint-out 0.5s ease-in 0.2s both;
+}
+
+@keyframes tree-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tree-hint-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.tree-zoom {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tree-zoom-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0 0 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-family: var(--font-display, inherit);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  border: 2px solid color-mix(in srgb, var(--gold) 75%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--bg) 70%, transparent);
+  appearance: none;
+  -webkit-appearance: none;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.tree-zoom-btn::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+}
+
+.tree-zoom-btn:active:not([aria-disabled='true']) {
+  transform: scale(0.92);
+}
+
+.tree-zoom-btn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tree-zoom-btn:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tree-node.is-affordable::after {
     animation: none;
-    opacity: 0.6;
+    opacity: 0.7;
+  }
+
+  .tree-node.is-affordable .tree-node-tick,
+  .tree-node-burst,
+  .tree-gesture-hint {
+    animation: none;
+  }
+
+  .tree-map.is-smooth,
+  .tree-layer.is-smooth {
+    transition: none;
   }
 }
 
@@ -308,8 +605,14 @@
     grid-template-columns: minmax(0, 1fr) 250px;
   }
 
-  .tree-map {
+  .tree-map,
+  .tree-overlay {
     grid-area: 1 / 1 / -1 / 2;
+  }
+
+  .tree-zoom {
+    top: auto;
+    bottom: 10px;
   }
 
   .tree-top,
@@ -386,6 +689,7 @@
   .tree-hint {
     grid-row: 2;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     padding: 12px 16px;
@@ -436,4 +740,11 @@
   .tree-bottom {
     padding: 6px 12px;
   }
+}
+
+.tree-hint-more {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.86em;
+  opacity: 0.85;
 }
