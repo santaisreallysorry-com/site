@@ -32,6 +32,7 @@ const EMPTY_HUD: HudData = {
   canes: 0,
   wrapped: 0,
   wrappedTotal: 0,
+  cheerTotal: 0,
   taps: 0,
   tapRate: 0,
 }
@@ -39,6 +40,7 @@ const EMPTY_HUD: HudData = {
 function snapshot(
   state: ShiftState,
   wrappedBefore: number,
+  cheerBefore: number,
   taps: number,
   tapRate: number,
 ): HudData {
@@ -50,6 +52,7 @@ function snapshot(
     canes: state.canes,
     wrapped: state.wrapped,
     wrappedTotal: wrappedBefore + state.wrapped,
+    cheerTotal: cheerBefore + state.cheer,
     taps,
     tapRate,
   }
@@ -64,6 +67,7 @@ export default function ShiftScreen() {
   const [hud, setHud] = useState<HudData>(() => ({
     ...EMPTY_HUD,
     wrappedTotal: useStore.getState().save.stats.wrapped,
+    cheerTotal: useStore.getState().save.stats.cheerEarned,
   }))
   const needsRotate = useNeedsRotate()
 
@@ -81,10 +85,11 @@ export default function ShiftScreen() {
     const save = useStore.getState().save
     const stats = computeStats(save.levels)
     const wrappedBefore = save.stats.wrapped
+    const cheerBefore = save.stats.cheerEarned
     const shift = createShift(stats, mulberry32(Date.now()))
     shiftRef.current = shift
     if (import.meta.env.DEV) (window as DevWindow).__shift = shift
-    setHud(snapshot(shift.state, wrappedBefore, 0, 0))
+    setHud(snapshot(shift.state, wrappedBefore, cheerBefore, 0, 0))
 
     let ending = false
     let endTimer: number | undefined
@@ -96,7 +101,7 @@ export default function ShiftScreen() {
     const updateHud = () => {
       const cutoff = performance.now() - TAP_WINDOW_MS
       while (tapTimes.length > 0 && tapTimes[0] < cutoff) tapTimes.shift()
-      setHud(snapshot(shift.state, wrappedBefore, taps, tapTimes.length / (TAP_WINDOW_MS / 1000)))
+      setHud(snapshot(shift.state, wrappedBefore, cheerBefore, taps, tapTimes.length / (TAP_WINDOW_MS / 1000)))
     }
 
     const renderer = createRenderer({

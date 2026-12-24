@@ -1,0 +1,636 @@
+.hud-elves-empty {
+  visibility: hidden;
+}
+
+.elf-scene {
+  position: absolute;
+  inset: 0;
+  animation: elf-scene-in 0.45s ease-out both;
+}
+
+.elf-scene-out {
+  animation: elf-scene-out 0.45s ease-in both;
+}
+
+.elf-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.elf-part {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.elf-part:first-child {
+  z-index: 1;
+}
+
+.elf-part-top {
+  align-self: flex-start;
+}
+
+.elf-part-mid {
+  margin: 0 auto;
+}
+
+.elf-part-run {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform: translateX(calc(50cqw - 50%));
+  animation: elf-run var(--run, 5.2s) linear infinite;
+}
+
+.elf-part-creep {
+  --run: 11s;
+}
+
+.elf-bubble {
+  position: absolute;
+  z-index: 3;
+  max-width: 96px;
+  padding: 3px 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: 9px 9px 9px 2px;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.1;
+  transform-origin: 0 100%;
+  animation: elf-quip var(--tick, 3.4s) ease-out both;
+}
+
+.elf-rock {
+  animation: elf-rock var(--t, 2s) ease-in-out var(--d, 0s) infinite alternate;
+}
+
+.elf-swing {
+  transform: rotate(var(--rest, var(--to, 0deg)));
+  animation: elf-swing var(--t, 2s) ease-in-out var(--d, 0s) infinite alternate;
+}
+
+.elf-bob {
+  animation: elf-bob var(--t, 1s) ease-in-out var(--d, 0s) infinite alternate;
+}
+
+.elf-hop {
+  animation: elf-hop var(--t, 1.5s) ease-in-out var(--d, 0s) infinite;
+}
+
+.elf-pulse {
+  animation: elf-pulse var(--t, 1.6s) ease-in-out var(--d, 0s) infinite alternate;
+}
+
+.elf-blink {
+  animation: elf-blink var(--t, 0.6s) ease-in-out var(--d, 0s) infinite alternate;
+}
+
+.elf-rise {
+  opacity: 0.9;
+  animation: elf-rise var(--t, 2s) linear var(--d, 0s) infinite;
+}
+
+.elf-zed {
+  opacity: 0;
+  animation: elf-zed 3.2s linear infinite;
+}
+
+.elf-zed1 {
+  --rest-x: 2px;
+  --rest-y: -2px;
+  --rest-s: 0.8;
+  --rest-o: 0.95;
+}
+
+.elf-zed2 {
+  --rest-x: 7px;
+  --rest-y: -7px;
+  --rest-s: 1.1;
+  --rest-o: 0.8;
+  animation-delay: 1.07s;
+}
+
+.elf-zed3 {
+  --rest-x: 13px;
+  --rest-y: -12px;
+  --rest-s: 1.3;
+  --rest-o: 0.6;
+  animation-delay: 2.13s;
+}
+
+.elf-sway {
+  transform: rotate(-6deg);
+  animation: elf-sway 2.8s ease-in-out infinite;
+}
+
+.elf-nod {
+  transform: rotate(5deg);
+  animation: elf-nod 2.8s ease-in-out infinite;
+}
+
+.elf-hat-slip {
+  transform: rotate(-14deg) translate(-2px, 1px);
+  animation: elf-hat-slip 2.8s ease-in-out infinite;
+}
+
+.elf-limp {
+  animation: elf-limp 2.8s ease-in-out infinite;
+}
+
+.elf-slosh {
+  transform: rotate(6deg);
+  animation: elf-slosh 1.4s ease-in-out infinite alternate;
+}
+
+.elf-drop {
+  opacity: 0;
+  animation: elf-drop 2.8s linear infinite;
+}
+
+.elf-snore-mouth {
+  transform-origin: 0 7.6px;
+  animation: elf-snore-mouth 1.6s ease-in-out infinite alternate;
+}
+
+.elf-toss-x {
+  transform: translateX(var(--rest, -15px));
+  animation: elf-toss-x 0.6s linear var(--d, 0s) infinite alternate;
+}
+
+.elf-toss-y {
+  animation: elf-toss-y 0.3s cubic-bezier(0.2, 0.6, 0.5, 1) var(--d, 0s) infinite alternate;
+}
+
+.elf-fumble {
+  transform: translate(26px, 31px);
+  animation: elf-fumble 2.4s linear infinite;
+}
+
+.elf-lunge {
+  transform: rotate(6deg);
+  animation: elf-lunge 2.4s ease-in-out infinite;
+}
+
+.elf-toast {
+  transform: rotate(calc(var(--lift, 0deg) * 0.6));
+  animation: elf-toast 2.4s ease-in-out infinite;
+}
+
+.elf-splash {
+  opacity: 0;
+  animation: elf-splash 2.4s linear infinite;
+}
+
+.elf-tug-body {
+  transform: rotate(-4deg);
+  transform-origin: -4.5px 0;
+  animation: elf-tug-body 1.8s ease-in-out infinite;
+}
+
+.elf-tug-leg {
+  transform: translate(1px, -5px) rotate(-8deg);
+  transform-origin: 4.5px -12.5px;
+  animation: elf-tug-leg 1.8s ease-in-out infinite;
+}
+
+.elf-tug-tape {
+  transform: scaleY(0.75);
+  transform-origin: 6px 0;
+  animation: elf-tug-tape 1.8s ease-in-out infinite;
+}
+
+@keyframes elf-scene-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes elf-scene-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+@keyframes elf-quip {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  6% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  10%,
+  90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes elf-run {
+  0% {
+    transform: translateX(calc(-100% - 6px));
+  }
+  80%,
+  100% {
+    transform: translateX(calc(100cqw + 6px));
+  }
+}
+
+@keyframes elf-rock {
+  from {
+    transform: rotate(calc(var(--a, 6deg) * -1));
+  }
+  to {
+    transform: rotate(var(--a, 6deg));
+  }
+}
+
+@keyframes elf-swing {
+  from {
+    transform: rotate(var(--from, -6deg));
+  }
+  to {
+    transform: rotate(var(--to, 6deg));
+  }
+}
+
+@keyframes elf-bob {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(var(--x, 0), var(--y, -2px));
+  }
+}
+
+@keyframes elf-hop {
+  0%,
+  40%,
+  100% {
+    transform: translateY(0);
+  }
+  55% {
+    transform: translateY(var(--y, -3px));
+  }
+  70% {
+    transform: translateY(0);
+  }
+  82% {
+    transform: translateY(calc(var(--y, -3px) * 0.5));
+  }
+  92% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes elf-pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(var(--sx, 1.03), var(--sy, 1.03));
+  }
+}
+
+@keyframes elf-blink {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes elf-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x, 0), var(--y, -10px)) scale(var(--s, 1.3));
+  }
+}
+
+@keyframes elf-zed {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(11px, -24px) scale(1.5);
+  }
+}
+
+@keyframes elf-sway {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  38% {
+    transform: rotate(8deg);
+  }
+  46% {
+    transform: rotate(7deg) translateY(-5.5px);
+  }
+  54% {
+    transform: rotate(9deg);
+  }
+  78% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes elf-nod {
+  0%,
+  100% {
+    transform: rotate(9deg);
+  }
+  38% {
+    transform: rotate(-8deg);
+  }
+  46% {
+    transform: rotate(-4deg) translateY(-2.5px);
+  }
+  54% {
+    transform: rotate(-9deg);
+  }
+  78% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes elf-hat-slip {
+  0%,
+  100% {
+    transform: rotate(-20deg) translate(-3px, 1.5px);
+  }
+  38% {
+    transform: rotate(-8deg) translate(-1px, 0);
+  }
+  46% {
+    transform: rotate(-4deg) translate(0, -3px);
+  }
+  54% {
+    transform: rotate(-12deg) translate(-2px, 0.5px);
+  }
+}
+
+@keyframes elf-limp {
+  0%,
+  100% {
+    transform: rotate(16deg);
+  }
+  45% {
+    transform: rotate(-14deg);
+  }
+  70% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes elf-slosh {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(17deg);
+  }
+}
+
+@keyframes elf-drop {
+  0%,
+  44% {
+    opacity: 0;
+    transform: translate(0, 4px);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(1px, -2px);
+  }
+  66% {
+    opacity: 0;
+    transform: translate(3px, 5px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 4px);
+  }
+}
+
+@keyframes elf-snore-mouth {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(1.25);
+  }
+}
+
+@keyframes elf-toss-x {
+  from {
+    transform: translateX(-15px);
+  }
+  to {
+    transform: translateX(15px);
+  }
+}
+
+@keyframes elf-toss-y {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-33px);
+  }
+}
+
+@keyframes elf-fumble {
+  0% {
+    opacity: 1;
+    transform: translate(15px, 0);
+    animation-timing-function: ease-out;
+  }
+  18% {
+    opacity: 1;
+    transform: translate(17px, -20px);
+    animation-timing-function: ease-in;
+  }
+  44% {
+    transform: translate(20px, 31px);
+    animation-timing-function: ease-out;
+  }
+  54% {
+    transform: translate(23px, 23px);
+    animation-timing-function: ease-in;
+  }
+  64% {
+    transform: translate(26px, 31px);
+    animation-timing-function: linear;
+  }
+  86% {
+    opacity: 1;
+    transform: translate(36px, 31px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(42px, 31px);
+  }
+}
+
+@keyframes elf-lunge {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  34%,
+  46% {
+    transform: rotate(8deg);
+  }
+  68% {
+    transform: rotate(-7deg);
+  }
+}
+
+@keyframes elf-toast {
+  0%,
+  100% {
+    transform: rotate(10deg);
+  }
+  34% {
+    transform: rotate(var(--lift, -20deg));
+  }
+  46% {
+    transform: rotate(calc(var(--lift, -20deg) * 1.15));
+  }
+  68% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes elf-splash {
+  0%,
+  33% {
+    opacity: 0;
+    transform: translate(0, 4px);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(2px, -3px);
+  }
+  56% {
+    opacity: 0;
+    transform: translate(5px, 6px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 4px);
+  }
+}
+
+@keyframes elf-tug-body {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  45%,
+  55% {
+    transform: rotate(-8deg);
+  }
+  64% {
+    transform: rotate(4deg);
+  }
+  76% {
+    transform: rotate(-1deg);
+  }
+}
+
+@keyframes elf-tug-leg {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  45%,
+  55% {
+    transform: translate(1.5px, -7px) rotate(-10deg);
+  }
+  62% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+@keyframes elf-tug-tape {
+  0%,
+  100% {
+    transform: scaleY(0.05);
+  }
+  45%,
+  55% {
+    transform: scaleY(1);
+  }
+  62% {
+    transform: scaleY(0.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-elves .elf-scene,
+  .hud-elves .elf-scene * {
+    animation: none;
+  }
+
+  .hud-elves .elf-scene-out {
+    display: none;
+  }
+
+  .hud-elves .elf-zed {
+    opacity: var(--rest-o, 0.8);
+    transform: translate(var(--rest-x, 0), var(--rest-y, 0)) scale(var(--rest-s, 1));
+  }
+
+  .hud-elves .elf-drop,
+  .hud-elves .elf-splash {
+    opacity: 0;
+  }
+}

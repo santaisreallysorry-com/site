@@ -1,3 +1,4 @@
+import CaneIcon from './CaneIcon'
 import { formatNumber } from '../game/format'
 import TipsyElves from './TipsyElves'
 
@@ -9,6 +10,7 @@ export interface HudData {
   canes: number
   wrapped: number
   wrappedTotal: number
+  cheerTotal: number
   taps: number
   tapRate: number
 }
@@ -50,7 +52,9 @@ export default function Hud({ data }: { data: HudData }) {
         </div>
         {data.canes > 0 && (
           <div className="hud-counter hud-counter-canes" aria-label="Candy Canes">
-            <span className="hud-icon">🍬</span>
+            <span className="hud-icon">
+              <CaneIcon />
+            </span>
             <span className="hud-value">{formatNumber(data.canes)}</span>
           </div>
         )}
@@ -72,9 +76,14 @@ export default function Hud({ data }: { data: HudData }) {
             <span className="hud-stat-value">{tapRate}</span>
           </div>
           <div className="hud-stat hud-stat-total" aria-label="All-time presents wrapped">
-            <span className="hud-stat-icon">🏆</span>
+            <span className="hud-stat-icon">🎁</span>
             <span className="hud-stat-label">All-time</span>
             <span className="hud-stat-value">{formatNumber(data.wrappedTotal)}</span>
+          </div>
+          <div className="hud-stat hud-stat-total hud-stat-cheer" aria-label="All-time Cheer earned">
+            <span className="hud-stat-icon">⭐</span>
+            <span className="hud-stat-label">All-time</span>
+            <span className="hud-stat-value">{formatNumber(data.cheerTotal)}</span>
           </div>
         </div>
         <TipsyElves />
