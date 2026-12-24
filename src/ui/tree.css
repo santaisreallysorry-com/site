@@ -748,3 +748,108 @@
   font-size: 0.86em;
   opacity: 0.85;
 }
+
+.tree-arrow {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  appearance: none;
+  -webkit-appearance: none;
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.tree-arrow-disc {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gold);
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  animation: tree-arrow-bounce 0.8s ease-in-out infinite;
+}
+
+.tree-arrow svg {
+  width: 18px;
+  height: 18px;
+  fill: var(--red);
+}
+
+.tree-arrow:active .tree-arrow-disc {
+  filter: brightness(0.9);
+}
+
+.tree-arrow:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: -2px;
+}
+
+.tree-arrow-left {
+  left: 4px;
+  top: 50%;
+  margin-top: -23px;
+  --arrow-x: -6px;
+}
+
+.tree-arrow-right {
+  right: 4px;
+  top: 50%;
+  margin-top: -23px;
+  --arrow-x: 6px;
+}
+
+.tree-arrow-up {
+  top: 4px;
+  left: 50%;
+  margin-left: -23px;
+  --arrow-y: -6px;
+}
+
+.tree-arrow-down {
+  bottom: 4px;
+  left: 50%;
+  margin-left: -23px;
+  --arrow-y: 6px;
+  transition: bottom 0.25s ease;
+}
+
+@media (orientation: landscape) and (max-width: 920px) {
+  body:has(.now-playing.is-visible) .tree-arrow-down {
+    bottom: 66px;
+  }
+}
+
+.tree-gesture-hint.is-lowered {
+  top: 54px;
+}
+
+@keyframes tree-arrow-bounce {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(var(--arrow-x, 0px), var(--arrow-y, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-arrow-disc {
+    animation: none;
+  }
+
+  .tree-arrow-down {
+    transition: none;
+  }
+}

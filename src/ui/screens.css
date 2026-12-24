@@ -899,6 +899,12 @@ button.title-badge:active {
   }
 }
 
+@media (orientation: landscape) and (max-width: 740px) {
+  .win-heading {
+    font-size: 26px;
+  }
+}
+
 @media (orientation: landscape) and (max-height: 340px) {
   .win-heading {
     font-size: 24px;
@@ -928,4 +934,14 @@ button.title-badge:active {
     column-rule: 2px dashed rgba(156, 11, 30, 0.22);
     font-size: clamp(14.5px, 4cqh, 17px);
   }
+}
+
+.win-note {
+  margin: 0;
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.25;
+  color: var(--gold);
+  text-align: center;
+  text-wrap: balance;
 }

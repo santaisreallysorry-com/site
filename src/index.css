@@ -263,13 +263,13 @@ body::after {
 
 .now-playing {
   position: fixed;
-  top: calc(6px + env(safe-area-inset-top));
-  left: 50%;
+  left: calc(8px + env(safe-area-inset-left));
+  bottom: calc(8px + env(safe-area-inset-bottom));
   z-index: 60;
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: min(92vw, 360px);
+  max-width: min(80vw, 300px);
   padding: 5px 6px 5px 12px;
   color: var(--text);
   background: var(--glass, rgba(4, 38, 28, 0.86));
@@ -279,7 +279,7 @@ body::after {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   opacity: 0;
-  transform: translate(-50%, -140%);
+  transform: translateY(160%);
   transition:
     opacity 0.25s ease,
     transform 0.3s ease;
@@ -288,7 +288,15 @@ body::after {
 
 .now-playing.is-visible {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: translateY(0);
+  animation: now-playing-in 0.3s ease;
+}
+
+@keyframes now-playing-in {
+  from {
+    opacity: 0;
+    transform: translateY(160%);
+  }
 }
 
 .now-playing-note {

@@ -14,6 +14,7 @@ const TAP_SLOP = 8
 const EDGE = 60
 const MIN_ZOOM = 0.3
 const FIT_PAD = 14
+const ZOOM_STRIP = 58
 const MAX_ZOOM = 1.6
 const ZOOM_STEP = 1.25
 const MIN_PINCH = 24
@@ -51,6 +52,15 @@ interface Bought {
 
 type HintState = 'ready' | 'fading' | 'done'
 
+type Dir = 'left' | 'right' | 'up' | 'down'
+
+const ARROWS: { dir: Dir; label: string; dx: number; dy: number; path: string }[] = [
+  { dir: 'left', label: 'More nodes to the left', dx: 1, dy: 0, path: 'M1.5 5 L8 1 L8 9 Z' },
+  { dir: 'right', label: 'More nodes to the right', dx: -1, dy: 0, path: 'M8.5 5 L2 1 L2 9 Z' },
+  { dir: 'up', label: 'More nodes above', dx: 0, dy: 1, path: 'M5 1.5 L9 8 L1 8 Z' },
+  { dir: 'down', label: 'More nodes below', dx: 0, dy: -1, path: 'M5 8.5 L9 2 L1 2 Z' },
+]
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
@@ -87,8 +97,9 @@ function fitView(points: Point[], size: Size): View {
   const minY = Math.min(...ys)
   const maxY = Math.max(...ys)
   const margin = (NODE_HALF + FIT_PAD) * 2
-  const k = clamp(Math.min(size.w / (maxX - minX + margin), size.h / (maxY - minY + margin), 1), MIN_ZOOM, 1)
-  return { x: (-(minX + maxX) / 2) * k, y: (-(minY + maxY) / 2) * k, k }
+  const room = Math.max(1, size.w - ZOOM_STRIP)
+  const k = clamp(Math.min(room / (maxX - minX + margin), size.h / (maxY - minY + margin), 1), MIN_ZOOM, 1)
+  return { x: (-(minX + maxX) / 2) * k - ZOOM_STRIP / 2, y: (-(minY + maxY) / 2) * k, k }
 }
 
 function zoomView(view: View, factor: number, at: Point, from: Point = at): View {
@@ -170,6 +181,19 @@ export default function TreeScreen() {
     )
   const hintShown = hint === 'ready' && overflowing
 
+  const off: Record<Dir, boolean> = { left: false, right: false, up: false, down: false }
+  if (size.w > 0 && size.h > 0) {
+    const reach = NODE_HALF * view.k * 0.5
+    for (const p of points) {
+      const cx = size.w / 2 + view.x + p.x * view.k
+      const cy = size.h / 2 + view.y + p.y * view.k
+      if (cx - reach < 0) off.left = true
+      if (cx + reach > size.w) off.right = true
+      if (cy - reach < 0) off.up = true
+      if (cy + reach > size.h) off.down = true
+    }
+  }
+
   useLayoutEffect(() => {
     const el = mapRef.current
     if (!el) return
@@ -183,7 +207,7 @@ export default function TreeScreen() {
     return () => observer.disconnect()
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (size.w === 0 || size.h === 0) return
     if (!fitted.current) {
       fitted.current = true
@@ -240,6 +264,12 @@ export default function TreeScreen() {
     if (!hintShown) return
     rememberHint()
     setHint(reducedMotion() ? 'done' : 'fading')
+  }
+
+  function nudge(dx: number, dy: number) {
+    interacted()
+    setSmooth(true)
+    setView((v) => clampView({ x: v.x + dx, y: v.y + dy, k: v.k }, points, size))
   }
 
   function zoomBy(factor: number) {
@@ -434,7 +464,7 @@ export default function TreeScreen() {
       <div className="tree-overlay">
         {(hintShown || hint === 'fading') && (
           <p
-            className={`tree-gesture-hint${hint === 'fading' ? ' is-fading' : ''}`}
+            className={`tree-gesture-hint${hint === 'fading' ? ' is-fading' : ''}${off.up ? ' is-lowered' : ''}`}
             onAnimationEnd={(e) => {
               if (e.animationName === 'tree-hint-out') setHint('done')
             }}
@@ -442,6 +472,21 @@ export default function TreeScreen() {
             {touch ? 'Pinch to zoom · drag to move' : 'Scroll to zoom · drag to move'}
           </p>
         )}
+        {ARROWS.filter((arrow) => off[arrow.dir]).map((arrow) => (
+          <button
+            key={arrow.dir}
+            type="button"
+            className={`tree-arrow tree-arrow-${arrow.dir}`}
+            aria-label={arrow.label}
+            onClick={() => nudge(arrow.dx * size.w * 0.5, arrow.dy * size.h * 0.5)}
+          >
+            <span className="tree-arrow-disc" aria-hidden="true">
+              <svg viewBox="0 0 10 10">
+                <path d={arrow.path} />
+              </svg>
+            </span>
+          </button>
+        ))}
         <div className="tree-zoom">
           <button
             type="button"

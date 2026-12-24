@@ -22,6 +22,7 @@ export default function WinScreen() {
           <p className="win-sub">
             Text your score and code to <strong className="win-phone">{SCORE_PHONE_DISPLAY}</strong>
           </p>
+          <p className="win-note">Some of you arctic animal fact haters may need to unblock this number!</p>
           <div className="win-claim">
             <div className="win-claim-cell">
               <span className="win-claim-label">Score</span>
