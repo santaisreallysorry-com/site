@@ -1,4 +1,4 @@
-import type { MidiFile, MidiNote } from './midi'
+import type { MidiFile, MidiNote, MidiProgram } from './midi'
 import type { Note } from './songs'
 
 const UNITS_PER_BEAT = 12
@@ -19,6 +19,7 @@ const HELD_UNITS = 2
 const REST_SLIVER_UNITS = 2
 const NOTE_SLIVER_UNITS = 1
 const ACTIVITY_BUCKETS = 512
+const MONO_OVERLAP = 0.2
 
 export interface MidiFileName {
   name: string
@@ -26,15 +27,25 @@ export interface MidiFileName {
   channel: number | null
 }
 
+export interface PartChoice {
+  track: number
+  channel: number
+}
+
+export type ChoiceSource = 'settings' | 'file name' | 'automatic'
+
 export interface MidiPart {
   track: number
   channel: number
   name: string | null
+  program: number | null
   notes: number
   low: number
   high: number
+  mono: boolean
   score: number
   chosen: boolean
+  tune: Melody | null
 }
 
 export interface Melody {
@@ -50,15 +61,18 @@ export interface Melody {
 export interface MidiAnalysis {
   melody: Melody | null
   parts: MidiPart[]
+  source: ChoiceSource | null
 }
 
 interface Candidate {
   track: number
   channel: number
   name: string | null
+  program: number | null
   notes: MidiNote[]
   low: number
   high: number
+  overlap: number
   score: number
 }
 
@@ -82,7 +96,13 @@ export function readFileName(file: string): MidiFileName {
   }
 }
 
-function scorePart(notes: MidiNote[], name: string | null, division: number, start: number, end: number): number {
+function scorePart(
+  notes: MidiNote[],
+  name: string | null,
+  division: number,
+  start: number,
+  end: number,
+): { score: number; overlap: number } {
   const length = Math.max(1, end - start)
   const bucket = Math.max(division * 4, length / ACTIVITY_BUCKETS)
   const active = new Set<number>()
@@ -123,11 +143,22 @@ function scorePart(notes: MidiNote[], name: string | null, division: number, sta
   score += Math.max(-25, 25 - 2.5 * outside)
   score += span < 4 || span > 36 ? -10 : span <= 24 ? 10 : 0
   score += 25 * Math.min(1, activity)
-  return score
+  return { score, overlap }
+}
+
+function programAt(programs: MidiProgram[], channel: number, tick: number): number | null {
+  let found: number | null = null
+  for (const change of programs) {
+    if (change.channel !== channel) continue
+    if (found !== null && change.tick > tick) break
+    found = change.program
+  }
+  return found
 }
 
 function collectParts(midi: MidiFile): Candidate[] {
   const candidates: Candidate[] = []
+  const elsewhere = midi.tracks.flatMap((track) => track.programs).sort((a, b) => a.tick - b.tick)
   for (const track of midi.tracks) {
     const channels = new Map<number, MidiNote[]>()
     for (const note of track.notes) {
@@ -138,13 +169,16 @@ function collectParts(midi: MidiFile): Candidate[] {
     }
     for (const channel of [...channels.keys()].sort((a, b) => a - b)) {
       const notes = channels.get(channel)!
+      const first = notes[0].tick
       candidates.push({
         track: track.index,
         channel: channel + 1,
         name: track.name,
+        program: programAt(track.programs, channel, first) ?? programAt(elsewhere, channel, first),
         notes,
         low: notes.reduce((least, note) => Math.min(least, note.pitch), 127),
         high: notes.reduce((most, note) => Math.max(most, note.pitch), 0),
+        overlap: 0,
         score: 0,
       })
     }
@@ -158,7 +192,7 @@ function collectParts(midi: MidiFile): Candidate[] {
     }
   }
   for (const candidate of candidates) {
-    candidate.score = scorePart(candidate.notes, candidate.name, midi.division, start, end)
+    Object.assign(candidate, scorePart(candidate.notes, candidate.name, midi.division, start, end))
   }
   return candidates
 }
@@ -232,7 +266,7 @@ function octaveShift(line: Span[]): number {
 function buildMelody(midi: MidiFile, part: Candidate, name: string): Melody | null {
   const unit = midi.division / UNITS_PER_BEAT
   const line = mergeSlivers(skyline(part.notes, unit))
-  if (line.length === 0) return null
+  if (line.length < MIN_NOTES) return null
 
   const firstTick = part.notes[0].tick + unit / 2
   const bpm = tempoAt(midi, firstTick)
@@ -264,31 +298,46 @@ function buildMelody(midi: MidiFile, part: Candidate, name: string): Melody | nu
   }
 }
 
-export function analyseMidi(midi: MidiFile, file: string): MidiAnalysis {
+export function convertParts(midi: MidiFile, file: string): MidiPart[] {
+  const { name } = readFileName(file)
+  return collectParts(midi).map((part) => ({
+    track: part.track,
+    channel: part.channel,
+    name: part.name,
+    program: part.program,
+    notes: part.notes.length,
+    low: part.low,
+    high: part.high,
+    mono: part.overlap < MONO_OVERLAP,
+    score: part.score,
+    chosen: false,
+    tune: buildMelody(midi, part, name),
+  }))
+}
+
+export function selectPart(parts: MidiPart[], file: string, setting?: PartChoice | null): MidiAnalysis {
+  const available = parts.filter((part) => part.tune !== null)
+  const best = (pool: MidiPart[]) =>
+    pool.reduce<MidiPart | null>((top, part) => (top === null || part.score > top.score ? part : top), null)
   const wanted = readFileName(file)
-  const candidates = collectParts(midi)
-  const forced = candidates.filter(
+  const named = available.filter(
     (part) => part.track === wanted.track && (wanted.channel === null || part.channel === wanted.channel),
   )
-  const pool = forced.length > 0 ? forced : candidates.filter((part) => part.notes.length >= MIN_NOTES)
-  let chosen: Candidate | null = null
-  for (const part of pool) if (!chosen || part.score > chosen.score) chosen = part
-  const melody = chosen ? buildMelody(midi, chosen, wanted.name) : null
+  const set = setting
+    ? available.find((part) => part.track === setting.track && part.channel === setting.channel)
+    : undefined
+  const chosen = set ?? best(named) ?? best(available)
   return {
-    melody,
-    parts: candidates.map((part) => ({
-      track: part.track,
-      channel: part.channel,
-      name: part.name,
-      notes: part.notes.length,
-      low: part.low,
-      high: part.high,
-      score: Math.round(part.score * 10) / 10,
-      chosen: melody !== null && part === chosen,
-    })),
+    melody: chosen?.tune ?? null,
+    parts: parts.map((part) => ({ ...part, chosen: part === chosen })),
+    source: !chosen ? null : set ? 'settings' : named.length > 0 ? 'file name' : 'automatic',
   }
 }
 
-export function extractMelody(midi: MidiFile, file: string): Melody | null {
-  return analyseMidi(midi, file).melody
+export function analyseMidi(midi: MidiFile, file: string, setting?: PartChoice | null): MidiAnalysis {
+  return selectPart(convertParts(midi, file), file, setting)
+}
+
+export function extractMelody(midi: MidiFile, file: string, setting?: PartChoice | null): Melody | null {
+  return analyseMidi(midi, file, setting).melody
 }

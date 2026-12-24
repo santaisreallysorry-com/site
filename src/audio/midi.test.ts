@@ -55,6 +55,14 @@ test('a format 1 file gives its tracks, names, tempos and time signature', () =>
   expect(midi.tracks.map((track) => track.index)).toEqual([0, 1, 2, 3, 4, 5])
   expect(midi.tracks.map((track) => track.name)).toEqual([DECK.name, 'Drums', 'Bass', 'Chords', 'Pad', 'Melody'])
   expect(midi.tracks[0].notes).toEqual([])
+  expect(midi.tracks.map((track) => track.programs)).toEqual([
+    [],
+    [{ tick: 0, channel: 9, program: 0 }],
+    [{ tick: 0, channel: 1, program: 33 }],
+    [{ tick: 0, channel: 2, program: 0 }],
+    [{ tick: 0, channel: 4, program: 89 }],
+    [{ tick: 0, channel: 3, program: 73 }],
+  ])
 
   const melodyStart = (8 + 2 * DECK.beatsPerBar) * 480
   expect(midi.tempos).toEqual([
@@ -114,6 +122,7 @@ test('hand-written bytes with running status and velocity 0 parse to two notes',
   ]
   const midi = parseMidi(Uint8Array.from([...header(0, 1, 96), ...chunk('MTrk', track)]))
   expect(midi.tracks[0].name).toBe('Lead')
+  expect(midi.tracks[0].programs).toEqual([{ tick: 0, channel: 3, program: 0x49 }])
   expect(midi.tempos).toEqual([{ tick: 0, microsPerBeat: 500000 }])
   expect(midi.tracks[0].notes).toEqual([
     { tick: 0, duration: 96, pitch: 60, velocity: 64, channel: 3 },

@@ -6,10 +6,17 @@ export interface MidiNote {
   channel: number
 }
 
+export interface MidiProgram {
+  tick: number
+  channel: number
+  program: number
+}
+
 export interface MidiTrack {
   index: number
   name: string | null
   notes: MidiNote[]
+  programs: MidiProgram[]
 }
 
 export interface MidiTempo {
@@ -108,6 +115,7 @@ export function parseMidi(input: ArrayBuffer | Uint8Array): MidiFile {
 
   const readTrack = (end: number, index: number): MidiTrack => {
     const notes: MidiNote[] = []
+    const programs: MidiProgram[] = []
     const open = new Map<number, { tick: number; velocity: number }[]>()
     let name: string | null = null
     let tick = 0
@@ -172,6 +180,8 @@ export function parseMidi(input: ArrayBuffer | Uint8Array): MidiFile {
           else open.set(key, [{ tick, velocity: second }])
         } else if (kind === 0x80 || kind === 0x90) {
           close(key, tick)
+        } else if (kind === 0xc0) {
+          programs.push({ tick, channel, program: first })
         }
       }
       if (pos > end) throw new Error(TRUNCATED)
@@ -179,7 +189,7 @@ export function parseMidi(input: ArrayBuffer | Uint8Array): MidiFile {
 
     for (const [key, started] of open) while (started.length > 0) close(key, tick)
     notes.sort((a, b) => a.tick - b.tick || a.pitch - b.pitch)
-    return { index, name, notes }
+    return { index, name, notes, programs }
   }
 
   while (data.length - pos >= 8) {

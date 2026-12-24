@@ -17,7 +17,16 @@ import {
   type FixtureEvent,
   type FixtureNote,
 } from './midiFixtures'
-import { MAX_SECONDS, MEDIAN_HIGH, MEDIAN_LOW, analyseMidi, extractMelody, readFileName } from './midiMelody'
+import {
+  MAX_SECONDS,
+  MEDIAN_HIGH,
+  MEDIAN_LOW,
+  analyseMidi,
+  convertParts,
+  extractMelody,
+  readFileName,
+  selectPart,
+} from './midiMelody'
 import { SONGS, type Note } from './songs'
 
 const JINGLE = SONGS[0]
@@ -141,7 +150,7 @@ test('a file name can force the track, or the track and channel', () => {
   expect(bass.melody!.notes).toHaveLength(multi.tracks[BASS_TRACK].notes.length)
   expect(bass.parts.filter((part) => part.chosen).map((part) => part.track)).toEqual([BASS_TRACK])
 
-  expect(extractMelody(multi, 'Deck.t4.mid')!.notes).toHaveLength(3)
+  expect(analyseMidi(multi, `Deck.t${BASS_TRACK}.mid`).source).toBe('file name')
   expect(extractMelody(multi, `Deck.t${MELODY_TRACK}c${MELODY_CHANNEL}.mid`)!.track).toBe(MELODY_TRACK)
 
   const one = parseMidi(arrangeCarol({ song: DECK, format: 0 }))
@@ -152,7 +161,8 @@ test('a file name can force the track, or the track and channel', () => {
 
 test('a forced part that does not exist falls back to the automatic choice', () => {
   const multi = parseMidi(arrangeCarol({ song: DECK }))
-  for (const file of ['Deck.t9.mid', 'Deck.t5c7.mid', 'Deck.t1.mid', 'Deck.t1c10.mid']) {
+  for (const file of ['Deck.t9.mid', 'Deck.t5c7.mid', 'Deck.t1.mid', 'Deck.t1c10.mid', 'Deck.t4.mid', 'Deck.t4c5.mid']) {
+    expect(analyseMidi(multi, file).source).toBe('automatic')
     const melody = extractMelody(multi, file)!
     expect(melody.track).toBe(MELODY_TRACK)
     expect(melody.name).toBe('Deck')
@@ -331,13 +341,18 @@ test('the highest sounding note is kept when a part has harmony under the tune',
   expectTune(melodyOf(single([...top, ...under])).notes, tune)
 
   const held = { tick: 0, duration: 4 * DIVISION - 10, pitch: 79 }
-  const moving = line([1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [60, 62, 64, 65, 67, 65, 64, 62, 60, 62])
+  const low = pitches(14)
+  const moving = line(
+    low.map(() => 1),
+    low,
+  )
   const melody = melodyOf(single([held, ...moving]))
   expect(melody.notes.slice(0, 3)).toEqual([
     { midi: 79, beats: 4 },
-    { midi: 67, beats: 1 },
-    { midi: 65, beats: 1 },
+    { midi: low[4], beats: 1 },
+    { midi: low[5], beats: 1 },
   ])
+  expect(melody.notes).toHaveLength(11)
 })
 
 test('legato notes that overlap a little are still one line', () => {
@@ -354,15 +369,120 @@ test('legato notes that overlap a little are still one line', () => {
 test('files with nothing to sing give null', () => {
   const drums = noteEvents(9, line(Array.from({ length: 40 }, () => 1)))
   const onlyDrums = parseMidi(encodeMidi({ format: 1, division: DIVISION, tracks: [{ events: drums }] }))
-  expect(analyseMidi(onlyDrums, 'Drums.mid')).toEqual({ melody: null, parts: [] })
+  expect(analyseMidi(onlyDrums, 'Drums.mid')).toEqual({ melody: null, parts: [], source: null })
   expect(extractMelody(onlyDrums, 'Drums.t0.mid')).toBeNull()
 
   const few = analyseMidi(parseMidi(single(line([1, 1, 1, 1, 1]))), 'Few.mid')
   expect(few.melody).toBeNull()
   expect(few.parts).toHaveLength(1)
   expect(few.parts[0].chosen).toBe(false)
-  expect(extractMelody(parseMidi(single(line([1, 1, 1, 1, 1]))), 'Few.t0.mid')!.notes).toHaveLength(5)
+  expect(few.parts[0].tune).toBeNull()
+  expect(few.source).toBeNull()
+  expect(extractMelody(parseMidi(single(line([1, 1, 1, 1, 1]))), 'Few.t0.mid')).toBeNull()
+  expect(extractMelody(parseMidi(single(line([1, 1, 1, 1, 1]))), 'Few.mid', { track: 0, channel: 1 })).toBeNull()
+  expect(extractMelody(parseMidi(single(line([1, 1, 1, 1, 1, 1, 1, 1]))), 'Enough.mid')!.notes).toHaveLength(8)
 
   const empty = parseMidi(encodeMidi({ format: 1, division: DIVISION, tracks: [{ events: [trackName('Melody')] }] }))
-  expect(analyseMidi(empty, 'Empty.mid')).toEqual({ melody: null, parts: [] })
+  expect(analyseMidi(empty, 'Empty.mid')).toEqual({ melody: null, parts: [], source: null })
+})
+
+test('every part is converted, and one with too few notes is unavailable', () => {
+  const midi = parseMidi(arrangeCarol({ song: DECK, names: PART_NAMES, leadBeats: 16 }))
+  const parts = convertParts(midi, 'Deck_the Halls.mid')
+  expect(parts.map((part) => [part.track, part.channel, part.name, part.program])).toEqual([
+    [2, 2, 'Bass', 33],
+    [3, 3, 'Chords', 0],
+    [4, 5, 'Pad', 89],
+    [5, 4, 'Melody', 73],
+  ])
+  expect(parts.map((part) => part.mono)).toEqual([true, false, true, true])
+  expect(parts.map((part) => part.chosen)).toEqual([false, false, false, false])
+  expect(parts.map((part) => part.tune !== null)).toEqual([true, true, false, true])
+
+  const [bass, chords, pad, melody] = parts
+  expect(pad.notes).toBe(3)
+  expectTune(melody.tune!.notes, tuneOf(DECK))
+  expect(melody.tune).toMatchObject({ name: 'Deck the Halls', bpm: DECK.bpm, beatsPerBar: 4, track: 5, channel: 4 })
+
+  const bars = midi.tracks[BASS_TRACK].notes.length
+  expect(bass.tune!.notes).toHaveLength(bars)
+  expect(chords.notes).toBe(bars * 3)
+  expect(chords.tune!.notes).toHaveLength(bars)
+  expect(bass.tune!.bpm).toBe(100)
+  expect(bass.tune!.startBeat).toBe(0)
+  for (const tune of [bass.tune!, chords.tune!]) {
+    expect(tune.name).toBe('Deck the Halls')
+    expect(median(tune.notes)).toBeGreaterThanOrEqual(MEDIAN_LOW)
+    expect(median(tune.notes)).toBeLessThanOrEqual(MEDIAN_HIGH)
+    for (const note of tune.notes) expect(note.beats).toBeCloseTo(4, 9)
+  }
+  const top = midi.tracks[3].notes.filter((_, index) => index % 3 === 2).map((note) => note.pitch)
+  const moved = chords.tune!.notes.map((note, index) => note.midi! - top[index])
+  expect(new Set(moved).size).toBe(1)
+  expect(bass.tune!.notes.map((note) => note.midi! % 12)).not.toEqual(chords.tune!.notes.map((note) => note.midi! % 12))
+})
+
+test('every channel of a single-track file is converted with its own program', () => {
+  const parts = convertParts(parseMidi(arrangeCarol({ song: DECK, format: 0, runningStatus: true })), 'Deck.mid')
+  expect(parts.map((part) => [part.track, part.channel, part.program, part.tune !== null])).toEqual([
+    [0, 2, 33, true],
+    [0, 3, 0, true],
+    [0, 4, 73, true],
+    [0, 5, 89, false],
+  ])
+  const bare = convertParts(parseMidi(single(line(Array.from({ length: 12 }, () => 1)))), 'Bare.mid')
+  expect(bare[0].program).toBeNull()
+})
+
+test('the settings file beats the file name, which beats the automatic choice', () => {
+  const midi = parseMidi(arrangeCarol({ song: DECK }))
+  const chosen = (file: string, setting?: { track: number; channel: number } | null) => {
+    const { melody, parts, source } = analyseMidi(midi, file, setting)
+    const marked = parts.filter((part) => part.chosen)
+    expect(marked).toHaveLength(1)
+    expect([marked[0].track, marked[0].channel]).toEqual([melody!.track, melody!.channel])
+    expect(melody).toBe(marked[0].tune)
+    return [melody!.track, melody!.channel, source]
+  }
+  expect(chosen('Deck.mid')).toEqual([MELODY_TRACK, MELODY_CHANNEL, 'automatic'])
+  expect(chosen('Deck.mid', null)).toEqual([MELODY_TRACK, MELODY_CHANNEL, 'automatic'])
+  expect(chosen('Deck.t3.mid')).toEqual([3, 3, 'file name'])
+  expect(chosen('Deck.t3c3.mid')).toEqual([3, 3, 'file name'])
+  expect(chosen('Deck.mid', { track: BASS_TRACK, channel: BASS_CHANNEL })).toEqual([BASS_TRACK, BASS_CHANNEL, 'settings'])
+  expect(chosen('Deck.t3.mid', { track: BASS_TRACK, channel: BASS_CHANNEL })).toEqual([BASS_TRACK, BASS_CHANNEL, 'settings'])
+  expect(chosen('Deck.t3c3.mid', { track: MELODY_TRACK, channel: MELODY_CHANNEL })).toEqual([
+    MELODY_TRACK,
+    MELODY_CHANNEL,
+    'settings',
+  ])
+})
+
+test('a setting that matches no usable part falls back to the next rule', () => {
+  const midi = parseMidi(arrangeCarol({ song: DECK }))
+  const pick = (file: string, track: number, channel: number) => {
+    const { melody, source } = analyseMidi(midi, file, { track, channel })
+    return [melody!.track, melody!.channel, source]
+  }
+  expect(pick('Deck.t3.mid', 9, 1)).toEqual([3, 3, 'file name'])
+  expect(pick('Deck.t3.mid', BASS_TRACK, 7)).toEqual([3, 3, 'file name'])
+  expect(pick('Deck.t3.mid', 4, 5)).toEqual([3, 3, 'file name'])
+  expect(pick('Deck.t3.mid', 1, 10)).toEqual([3, 3, 'file name'])
+  expect(pick('Deck.mid', 9, 1)).toEqual([MELODY_TRACK, MELODY_CHANNEL, 'automatic'])
+  expect(pick('Deck.mid', 4, 5)).toEqual([MELODY_TRACK, MELODY_CHANNEL, 'automatic'])
+  expect(pick('Deck.t9.mid', 8, 8)).toEqual([MELODY_TRACK, MELODY_CHANNEL, 'automatic'])
+  expect(pick('Deck.t4.mid', 4, 5)).toEqual([MELODY_TRACK, MELODY_CHANNEL, 'automatic'])
+})
+
+test('choosing again from converted parts does not convert or change them', () => {
+  const parts = convertParts(parseMidi(arrangeCarol({ song: DECK })), 'Deck.mid')
+  const first = selectPart(parts, 'Deck.mid')
+  const second = selectPart(first.parts, 'Deck.mid', { track: 3, channel: 3 })
+  const third = selectPart(second.parts, 'Deck.mid', null)
+  expect(parts.every((part) => !part.chosen)).toBe(true)
+  expect(first.parts.map((part) => part.chosen)).toEqual([false, false, false, true])
+  expect(second.parts.map((part) => part.chosen)).toEqual([false, true, false, false])
+  expect(third.parts.map((part) => part.chosen)).toEqual([false, false, false, true])
+  expect(second.melody).toBe(parts[1].tune)
+  expect(third.melody).toBe(parts[3].tune)
+  expect(third.parts.map((part) => part.tune)).toEqual(parts.map((part) => part.tune))
 })

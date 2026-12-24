@@ -1,4 +1,5 @@
-import type { MidiPart } from '../audio/midiMelody'
+import type { PartSettings } from '../audio/midiLibrary'
+import type { ChoiceSource, MidiPart } from '../audio/midiMelody'
 import type { Playing, Voice } from '../audio/music'
 
 export const VOICE_LABELS: Record<Voice, string> = {
@@ -30,8 +31,51 @@ export function partSuffix(part: Pick<MidiPart, 'track' | 'channel'>): string {
   return `.t${part.track}c${part.channel}`
 }
 
-export function fileForPart(file: string, part: Pick<MidiPart, 'track' | 'channel'>): string {
-  const extension = /\.midi?$/i.exec(file)?.[0] ?? '.mid'
-  const stem = file.replace(/\.midi?$/i, '').replace(/\.t\d+(c\d+)?$/i, '')
-  return `${stem}${partSuffix(part)}${extension}`
+export function partTitle(part: Pick<MidiPart, 'track' | 'channel'>): string {
+  return `Track ${part.track} · channel ${part.channel}`
+}
+
+const PROGRAM_FAMILIES = [
+  'Piano',
+  'Chromatic percussion',
+  'Organ',
+  'Guitar',
+  'Bass',
+  'Strings',
+  'Ensemble',
+  'Brass',
+  'Reed',
+  'Pipe',
+  'Synth lead',
+  'Synth pad',
+  'Synth effects',
+  'Ethnic',
+  'Percussive',
+  'Sound effects',
+]
+
+export function programLabel(program: number | null): string {
+  const family = program === null ? undefined : PROGRAM_FAMILIES[program >> 3]
+  return program === null || family === undefined ? 'No program' : `Program ${program + 1} (${family})`
+}
+
+export function partDetails(part: Pick<MidiPart, 'program' | 'notes' | 'low' | 'high' | 'mono'>): string[] {
+  return [
+    programLabel(part.program),
+    part.notes === 1 ? '1 note' : `${part.notes} notes`,
+    partRange(part),
+    part.mono ? 'One note at a time' : 'Several notes at once',
+  ]
+}
+
+export function sourceText(source: ChoiceSource | null): string {
+  if (source === 'settings') return 'chosen in parts.json'
+  if (source === 'file name') return 'set by the file name'
+  return source === 'automatic' ? 'picked automatically' : 'no part can be used'
+}
+
+export function settingsJson(settings: PartSettings): string {
+  const sorted: PartSettings = {}
+  for (const file of Object.keys(settings).sort((a, b) => a.localeCompare(b))) sorted[file] = settings[file]
+  return `${JSON.stringify(sorted, null, 2)}\n`
 }
