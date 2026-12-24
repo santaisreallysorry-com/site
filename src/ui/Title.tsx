@@ -25,7 +25,21 @@ export default function Title() {
           aria-label="Settings"
           onClick={() => setSettingsOpen(true)}
         >
-          ⚙
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
+              <rect
+                key={angle}
+                x="10.3"
+                y="1.4"
+                width="3.4"
+                height="4.6"
+                rx="0.9"
+                fill="currentColor"
+                transform={`rotate(${angle} 12 12)`}
+              />
+            ))}
+            <circle cx="12" cy="12" r="5.6" fill="none" stroke="currentColor" strokeWidth="3.8" />
+          </svg>
         </button>
         <div className="title-head">
           <h1 className="title-name">
