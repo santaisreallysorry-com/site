@@ -1,9 +1,6 @@
-import { chromium } from 'playwright'
-import { mkdirSync } from 'node:fs'
+import { LANDSCAPE, PORTRAIT, aimedTap, hintVisible, open, shiftState } from './smoke-lib.mjs'
 
 const url = process.argv[2] ?? 'http://127.0.0.1:5199/'
-const out = process.argv[3] ?? 'smoke-shots'
-mkdirSync(out, { recursive: true })
 
 const maxed = {
   sharperScissors: 10, stickyTape: 5, perfectFold: 5, crispCorners: 4, doubleTap: 4, paperSpill: 3,
@@ -19,101 +16,109 @@ const save = {
   stats: { shifts: 120, wrapped: 9000, cheerEarned: 2e6, playSeconds: 4200 },
 }
 
-const browser = await chromium.launch()
-const context = await browser.newContext({
-  viewport: { width: 390, height: 844 },
-  deviceScaleFactor: 2,
-  isMobile: true,
-  hasTouch: true,
-})
-const page = await context.newPage()
-const problems = []
-page.on('console', (m) => {
-  if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`)
-})
-page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
-const shot = (name) => page.screenshot({ path: `${out}/${name}.png` })
+const { page, problems, shot, finish } = await open('late-game')
 const result = {}
+
+const tapFor = async (seconds) => {
+  const until = Date.now() + seconds * 1000
+  while (Date.now() < until) {
+    await aimedTap(page)
+    await page.waitForTimeout(200)
+  }
+}
 
 await page.goto(url)
 await page.evaluate((s) => localStorage.setItem('tinsel-rush-save', JSON.stringify(s)), save)
 await page.reload()
-await page.waitForTimeout(300)
-await shot('10-title-progress')
+await page.waitForTimeout(600)
+await shot('01-title-progress')
 
 await page.getByRole('button', { name: /continue|start/i }).first().tap()
-const canvas = page.locator('canvas')
-await canvas.waitFor()
-let box = await canvas.boundingBox()
-for (let i = 0; i < 20; i++) {
-  await page.touchscreen.tap(box.x + box.width * (0.2 + 0.6 * Math.random()), box.y + box.height * (0.2 + 0.6 * Math.random()))
-  await page.waitForTimeout(120)
-}
-await shot('11-late-shift')
+await page.locator('canvas').waitFor()
+await tapFor(4)
+await shot('02-shift-early')
+await tapFor(20)
+await shot('03-shift-rush')
 
-await page.setViewportSize({ width: 844, height: 390 })
-await page.waitForTimeout(400)
-box = await canvas.boundingBox()
-const backing = await canvas.evaluate((c) => ({ w: c.width, h: c.height }))
-result.landscape = { box, backing, fits: box.x >= 0 && box.y >= 0 && box.x + box.width <= 844 && box.y + box.height <= 390 }
-await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
-await page.waitForTimeout(60)
-await shot('12-landscape-tap-centre')
-await page.setViewportSize({ width: 390, height: 844 })
-await page.waitForTimeout(300)
+await page.setViewportSize(PORTRAIT)
+await page.waitForTimeout(600)
+const pausedAt = await shiftState(page)
+await page.waitForTimeout(1500)
+const pausedLater = await shiftState(page)
+result.portraitMidShift = {
+  hintShown: await hintVisible(page),
+  paused: pausedAt && pausedLater ? pausedLater.time === pausedAt.time : null,
+}
+await shot('04-portrait-hint-mid-shift')
+await page.getByRole('button', { name: /play anyway/i }).tap()
+await page.waitForTimeout(500)
+const box = await page.locator('canvas').boundingBox()
+result.portraitCanvasFits = box.x >= 0 && box.y >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844
+await tapFor(2)
+await shot('05-portrait-playing')
+await page.setViewportSize(LANDSCAPE)
+await page.waitForTimeout(500)
+await tapFor(3)
+result.shiftAfterRotations = await shiftState(page)
 
 await page.reload()
-await page.waitForTimeout(300)
+await page.waitForTimeout(600)
 await page.getByRole('button', { name: /tree/i }).first().tap()
-await page.waitForTimeout(400)
-await shot('13-tree-centre')
+await page.waitForTimeout(600)
+await shot('06-tree-centre')
 
 const drag = async (dx, dy) => {
-  await page.mouse.move(195, 400)
+  await page.mouse.move(280, 195)
   await page.mouse.down()
-  await page.mouse.move(195 + dx / 2, 400 + dy / 2, { steps: 4 })
-  await page.mouse.move(195 + dx, 400 + dy, { steps: 4 })
+  await page.mouse.move(280 + dx / 2, 195 + dy / 2, { steps: 5 })
+  await page.mouse.move(280 + dx, 195 + dy, { steps: 5 })
   await page.mouse.up()
-  await page.waitForTimeout(250)
+  await page.waitForTimeout(400)
 }
-await drag(-250, 0)
-await drag(-250, 0)
-await shot('14-tree-right')
-await drag(250, 0)
-await drag(250, 0)
-await drag(0, 260)
-await shot('15-tree-top')
+await drag(-200, 0)
+await drag(-200, 0)
+await drag(-200, 0)
+await shot('07-tree-right')
+await drag(200, 0)
+await drag(200, 0)
+await drag(200, 0)
 
-await page.getByRole('button', { name: /load the sleigh/i }).first().tap()
-await page.waitForTimeout(300)
-await shot('16-sleigh-panel')
+const sleigh = page.getByRole('button', { name: /load the sleigh/i }).first()
+for (let i = 0; i < 6; i++) {
+  const b = await sleigh.boundingBox()
+  if (b && b.y >= 10 && b.y + b.height <= 380) break
+  await drag(0, 110)
+}
+await shot('08-tree-top')
+await sleigh.tap()
+await page.waitForTimeout(600)
+await shot('09-sleigh-selected')
 await page.getByRole('button', { name: /buy/i }).first().tap()
-await page.waitForTimeout(400)
-await shot('17-win')
-result.winText = (await page.locator('body').innerText()).slice(0, 300)
+await page.waitForTimeout(1500)
+await shot('10-win')
+result.winText = (await page.locator('body').innerText()).slice(0, 200)
 result.wonSaved = await page.evaluate(() => JSON.parse(localStorage.getItem('tinsel-rush-save')).won)
 
 await page.getByRole('button', { name: /keep playing/i }).first().tap()
-await page.waitForTimeout(300)
-result.afterKeepPlaying = (await page.locator('body').innerText()).slice(0, 80)
+await page.waitForTimeout(800)
+result.afterKeepPlaying = (await page.locator('body').innerText()).slice(0, 60)
 
 await page.reload()
-await page.waitForTimeout(300)
-await shot('18-title-won')
+await page.waitForTimeout(600)
+await shot('11-title-won')
 await page.locator('button').filter({ hasText: /⚙|settings/i }).first().tap().catch(async () => {
   await page.getByRole('button', { name: /settings|gear/i }).first().tap()
 })
-await page.waitForTimeout(300)
-await shot('19-settings')
-const reset = page.getByRole('button', { name: /reset/i }).first()
-await reset.tap()
-await page.waitForTimeout(200)
-await shot('20-reset-confirm')
+await page.waitForTimeout(600)
+await shot('12-settings')
+await page.getByRole('button', { name: /reset/i }).first().tap()
+await page.waitForTimeout(600)
+await shot('13-reset-confirm')
 await page.getByRole('button', { name: /reset|confirm|sure|yes/i }).first().tap()
-await page.waitForTimeout(300)
-await shot('21-after-reset')
+await page.waitForTimeout(800)
+await shot('14-after-reset')
 result.saveAfterReset = await page.evaluate(() => localStorage.getItem('tinsel-rush-save'))
-result.problems = problems
 
+result.problems = problems
+result.video = await finish()
 console.log(JSON.stringify(result, null, 2))
-await browser.close()

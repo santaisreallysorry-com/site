@@ -29,7 +29,7 @@ test('tap wraps presents in the zone and costs energy', () => {
 test('tap misses presents outside the zone', () => {
   const s = createShift(quiet(), mulberry32(1))
   const p = place(s)
-  s.tap(300, 400)
+  s.tap(300, 300)
   expect(p.wrap).toBe(0)
 })
 test('fully wrapped present pops and pays cheer', () => {
@@ -72,9 +72,9 @@ test('second wind refills once', () => {
 test('taps outside the field clamp and bad input is ignored', () => {
   const s = createShift(quiet(), mulberry32(1))
   s.tap(-50, 9999)
-  expect(s.state.zone).toEqual({ x: 0, y: 560, size: 70 })
+  expect(s.state.zone).toEqual({ x: 0, y: FIELD_H, size: 70 })
   s.tap(NaN, 10)
-  expect(s.state.zone).toEqual({ x: 0, y: 560, size: 70 })
+  expect(s.state.zone).toEqual({ x: 0, y: FIELD_H, size: 70 })
 })
 test('crit multiplies power', () => {
   const s = createShift(quiet({ critChance: 1, critMult: 2, wrapPower: 1 }), mulberry32(1))
@@ -157,9 +157,9 @@ test('echo wrap hits the previous zone', () => {
   p.wrapNeeded = 100
   s.tap(100, 100)
   expect(p.wrap).toBe(1)
-  s.tap(300, 400)
+  s.tap(300, 300)
   expect(p.wrap).toBe(1.5)
-  s.tap(300, 400)
+  s.tap(300, 300)
   expect(p.wrap).toBe(1.5)
 })
 test('cocoa present restores energy and pays no cheer', () => {
@@ -237,7 +237,7 @@ test('presents move and bounce off the edges', () => {
   s.step(0.1)
   expect(p.x).toBeCloseTo(101)
   expect(p.y).toBeCloseTo(98)
-  Object.assign(p, { x: 340, y: 20, vx: 100, vy: -100 })
+  Object.assign(p, { x: FIELD_W - 20, y: 20, vx: 100, vy: -100 })
   s.step(0.1)
   expect(p.x).toBe(FIELD_W - 17)
   expect(p.y).toBe(17)
@@ -330,7 +330,7 @@ test('drain scales with rush and tap cost does not', () => {
   expect(s.state.rush).toBeCloseTo(3.01)
   expect(s.state.energy).toBeCloseTo(50 - 5 * 3.01 * 0.1)
   const before = s.state.energy
-  s.tap(300, 400)
+  s.tap(300, 300)
   expect(s.state.energy).toBeCloseTo(before - 1)
 })
 test('opening presents have value one', () => {
@@ -349,13 +349,13 @@ test('a present spawned later needs more wrap and pays more cheer', () => {
   expect(late.wrapNeeded).toBe(9)
   s.state.presents = [early, late]
   Object.assign(early, { x: 60, y: 100, vx: 0, vy: 0 })
-  Object.assign(late, { x: 300, y: 400, vx: 0, vy: 0 })
+  Object.assign(late, { x: 300, y: 300, vx: 0, vy: 0 })
   s.tap(60, 100)
   expect(s.state.cheer).toBe(1)
-  s.tap(300, 400)
+  s.tap(300, 300)
   expect(s.state.presents).toEqual([late])
   expect(s.state.cheer).toBe(1)
-  s.tap(300, 400)
+  s.tap(300, 300)
   expect(s.state.presents).toHaveLength(0)
   expect(s.state.cheer).toBe(4)
 })

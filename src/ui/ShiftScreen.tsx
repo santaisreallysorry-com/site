@@ -6,6 +6,7 @@ import type { Shift, ShiftState } from '../game/types'
 import { drawShift } from '../render/renderer'
 import { useStore } from '../state/store'
 import Hud, { type HudData } from './Hud'
+import { useNeedsRotate } from './useNeedsRotate'
 import './shift.css'
 
 const HUD_INTERVAL = 0.1
@@ -30,7 +31,13 @@ export default function ShiftScreen() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const shiftRef = useRef<Shift | null>(null)
   const frameRef = useRef(0)
+  const pausedRef = useRef(false)
   const [hud, setHud] = useState<HudData>(EMPTY_HUD)
+  const needsRotate = useNeedsRotate()
+
+  useEffect(() => {
+    pausedRef.current = needsRotate
+  }, [needsRotate])
 
   useEffect(() => {
     const field = fieldRef.current
@@ -42,6 +49,7 @@ export default function ShiftScreen() {
     const stats = computeStats(useStore.getState().save.levels)
     const shift = createShift(stats, mulberry32(Date.now()))
     shiftRef.current = shift
+    if (import.meta.env.DEV) (window as unknown as { __shift?: Shift }).__shift = shift
     setHud(snapshot(shift.state))
 
     let ending = false
@@ -92,7 +100,7 @@ export default function ShiftScreen() {
       const elapsed = lastTime === undefined ? 0 : Math.max(0, (now - lastTime) / 1000)
       lastTime = now
       const state = shift.state
-      if (!state.over && elapsed > 0) shift.step(Math.min(MAX_FRAME_SECONDS, elapsed))
+      if (!state.over && elapsed > 0 && !pausedRef.current) shift.step(Math.min(MAX_FRAME_SECONDS, elapsed))
       draw()
       if (ending) return
       if (shift.state.over) {

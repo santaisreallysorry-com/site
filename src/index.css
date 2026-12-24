@@ -48,6 +48,67 @@ body {
     env(safe-area-inset-left);
 }
 
+@media (orientation: landscape) {
+  .screen {
+    max-width: 960px;
+  }
+}
+
+.rotate-hint {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 14, 11, 0.88);
+}
+
+.rotate-hint-card {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 20px;
+  text-align: center;
+  background: var(--bg-2);
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius);
+}
+
+.rotate-hint-card h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.rotate-hint-card p {
+  margin: 0 0 4px;
+  color: var(--muted);
+}
+
+.rotate-hint-phone {
+  width: 44px;
+  height: 76px;
+  margin: 8px 0 16px;
+  border: 4px solid var(--gold);
+  border-radius: 10px;
+  animation: rotate-hint-turn 2.4s ease-in-out infinite;
+}
+
+@keyframes rotate-hint-turn {
+  0%,
+  25% {
+    transform: rotate(0deg);
+  }
+  60%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
 .btn {
   font: inherit;
   font-weight: 700;

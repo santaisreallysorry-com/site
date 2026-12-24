@@ -99,73 +99,75 @@ export default function TreeScreen() {
           🍬 {formatNumber(save.canes)}
         </span>
       </div>
-      <div className="tree-body">
-        <div
-          className="tree-map"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerLost}
-          onLostPointerCapture={onPointerLost}
-        >
-          <div className="tree-layer" style={{ transform: `translate(${pan.x}px, ${pan.y}px)` }}>
-            <svg className="tree-lines" width="1" height="1" aria-hidden="true">
-              {visible.map((def) => {
-                const parentId = def.requires[0]
-                if (!parentId) return null
-                const parent = UPGRADE_BY_ID[parentId]
-                return (
-                  <line
-                    key={def.id}
-                    data-branch={def.branch}
-                    className={levelOf(save.levels, def.id) > 0 ? 'is-owned' : undefined}
-                    x1={parent.x * SPACING}
-                    y1={parent.y * SPACING}
-                    x2={def.x * SPACING}
-                    y2={def.y * SPACING}
-                  />
-                )
-              })}
-            </svg>
+      <div
+        className="tree-map"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerLost}
+        onLostPointerCapture={onPointerLost}
+      >
+        <div className="tree-layer" style={{ transform: `translate(${pan.x}px, ${pan.y}px)` }}>
+          <svg className="tree-lines" width="1" height="1" aria-hidden="true">
             {visible.map((def) => {
-              const level = levelOf(save.levels, def.id)
-              const maxed = level >= def.maxLevel
-              const locked = def.requires.some((id) => levelOf(save.levels, id) === 0)
-              const state = maxed
-                ? 'maxed'
-                : canBuy(save, def.id)
-                  ? 'affordable'
-                  : locked
-                    ? 'locked'
-                    : 'dim'
+              const parentId = def.requires[0]
+              if (!parentId) return null
+              const parent = UPGRADE_BY_ID[parentId]
               return (
-                <button
+                <line
                   key={def.id}
-                  type="button"
-                  data-node={def.id}
                   data-branch={def.branch}
-                  className={`tree-node is-${state}${selected === def.id ? ' is-selected' : ''}`}
-                  style={{ left: def.x * SPACING, top: def.y * SPACING }}
-                  onClick={(e) => {
-                    if (e.detail === 0) setSelected(def.id)
-                  }}
-                >
-                  <span className="tree-node-name">{def.name}</span>
-                  <span className="tree-node-level">
-                    {level}/{def.maxLevel}
-                  </span>
-                  {maxed && (
-                    <span className="tree-node-tick" aria-hidden="true">
-                      ✓
-                    </span>
-                  )}
-                </button>
+                  className={levelOf(save.levels, def.id) > 0 ? 'is-owned' : undefined}
+                  x1={parent.x * SPACING}
+                  y1={parent.y * SPACING}
+                  x2={def.x * SPACING}
+                  y2={def.y * SPACING}
+                />
               )
             })}
-          </div>
+          </svg>
+          {visible.map((def) => {
+            const level = levelOf(save.levels, def.id)
+            const maxed = level >= def.maxLevel
+            const locked = def.requires.some((id) => levelOf(save.levels, id) === 0)
+            const state = maxed
+              ? 'maxed'
+              : canBuy(save, def.id)
+                ? 'affordable'
+                : locked
+                  ? 'locked'
+                  : 'dim'
+            return (
+              <button
+                key={def.id}
+                type="button"
+                data-node={def.id}
+                data-branch={def.branch}
+                className={`tree-node is-${state}${selected === def.id ? ' is-selected' : ''}`}
+                style={{ left: def.x * SPACING, top: def.y * SPACING }}
+                onClick={(e) => {
+                  if (e.detail === 0) setSelected(def.id)
+                }}
+              >
+                <span className="tree-node-name">{def.name}</span>
+                <span className="tree-node-level">
+                  {level}/{def.maxLevel}
+                </span>
+                {maxed && (
+                  <span className="tree-node-tick" aria-hidden="true">
+                    ✓
+                  </span>
+                )}
+              </button>
+            )
+          })}
         </div>
-        {selected && <NodePanel id={selected} onClose={() => setSelected(null)} />}
       </div>
+      {selected ? (
+        <NodePanel id={selected} onClose={() => setSelected(null)} />
+      ) : (
+        <p className="tree-hint">Tap a node to see what it does</p>
+      )}
       <div className="tree-bottom">
         <button type="button" className="btn btn-primary tree-start" onClick={() => go('shift')}>
           Start Shift

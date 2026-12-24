@@ -322,3 +322,91 @@
     min-height: 50px;
   }
 }
+
+@media (orientation: landscape) {
+  .scr-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    column-gap: 28px;
+    row-gap: 10px;
+    padding: 12px 28px 14px;
+  }
+
+  .title-body,
+  .summary-body,
+  .win-body {
+    padding-top: 12px;
+  }
+
+  .title-head,
+  .win-head {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .title-howto,
+  .win-stats {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .scr-actions {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    gap: 8px;
+  }
+
+  .btn.scr-btn {
+    min-height: 46px;
+  }
+
+  .title-gear {
+    top: 4px;
+    left: 8px;
+    right: auto;
+  }
+
+  .title-name {
+    font-size: clamp(30px, 6.2vw, 56px);
+  }
+
+  .summary-body > .scr-heading {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .summary-results {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: end;
+  }
+
+  .summary-totals {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .win-heading {
+    font-size: clamp(26px, 4.6vw, 38px);
+  }
+
+  .settings-overlay {
+    padding: 12px;
+  }
+
+  .settings-panel {
+    max-width: 420px;
+    gap: 8px;
+    padding: 14px 18px;
+  }
+
+  .settings-note {
+    min-height: 0;
+  }
+}

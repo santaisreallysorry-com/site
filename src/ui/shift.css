@@ -128,6 +128,48 @@
   overflow: hidden;
 }
 
+@media (orientation: landscape) {
+  .screen.shift-screen {
+    flex-direction: row;
+  }
+
+  .hud {
+    width: 148px;
+    padding: 8px 0 8px 8px;
+  }
+
+  .hud-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hud-energy {
+    flex: none;
+  }
+
+  .hud-energy-label {
+    padding: 0 10px;
+    font-size: 15px;
+  }
+
+  .hud-rush {
+    justify-content: center;
+  }
+
+  .hud-counters {
+    flex-direction: column;
+  }
+
+  .hud-counter {
+    flex: none;
+    height: 40px;
+  }
+
+  .shift-field {
+    margin: 8px;
+  }
+}
+
 .shift-canvas {
   display: block;
   flex: none;

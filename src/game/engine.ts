@@ -2,8 +2,8 @@ import type { Rng } from './rng'
 import type { Effect, Present, PresentKind, Shift, ShiftState, ShiftStats, Zone } from './types'
 import { PRESENTS } from './data/presents'
 
-export const FIELD_W = 360
-export const FIELD_H = 560
+export const FIELD_W = 600
+export const FIELD_H = 340
 
 const MAX_DT = 0.1
 const MIN_INTERVAL = 0.02

@@ -1,76 +1,53 @@
-import { chromium } from 'playwright'
-import { mkdirSync } from 'node:fs'
+import { LANDSCAPE, PORTRAIT, hintVisible, open, playShift } from './smoke-lib.mjs'
 
 const url = process.argv[2] ?? 'http://127.0.0.1:5199/'
-const out = process.argv[3] ?? 'smoke-shots'
-mkdirSync(out, { recursive: true })
-
-const browser = await chromium.launch()
-const context = await browser.newContext({
-  viewport: { width: 390, height: 844 },
-  deviceScaleFactor: 2,
-  isMobile: true,
-  hasTouch: true,
-})
-const page = await context.newPage()
-const problems = []
-page.on('console', (m) => {
-  if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`)
-})
-page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
-
-const shot = (name) => page.screenshot({ path: `${out}/${name}.png` })
-
-async function playShift(label) {
-  const canvas = page.locator('canvas')
-  await canvas.waitFor()
-  await page.waitForTimeout(400)
-  await shot(`${label}-start`)
-  const box = await canvas.boundingBox()
-  let n = 0
-  while (await canvas.count()) {
-    const x = box.x + box.width * (0.15 + 0.7 * Math.random())
-    const y = box.y + box.height * (0.15 + 0.7 * Math.random())
-    await page.touchscreen.tap(x, y).catch(() => {})
-    await page.waitForTimeout(110)
-    n += 1
-    if (n === 25) await shot(`${label}-mid`)
-    if (n > 3000) break
-  }
-  return n
-}
+const { page, problems, shot, finish } = await open('new-game', PORTRAIT)
+const result = {}
 
 await page.goto(url)
 await page.evaluate(() => localStorage.clear())
 await page.reload()
-await page.waitForTimeout(300)
-await shot('01-title')
+await page.waitForTimeout(600)
+result.hintShownInPortrait = await hintVisible(page)
+await shot('01-portrait-hint')
 
-await page.getByRole('button', { name: /start|continue|wrap/i }).first().tap()
-const taps = await playShift('02-shift')
-await page.waitForTimeout(300)
-await shot('03-summary')
-const summaryText = await page.locator('body').innerText()
+await page.setViewportSize(LANDSCAPE)
+await page.waitForTimeout(600)
+result.hintGoneInLandscape = !(await hintVisible(page))
+await shot('02-title')
+
+await page.getByRole('button', { name: /start|continue/i }).first().tap()
+await page.waitForTimeout(1500)
+await shot('03-shift')
+result.taps = await playShift(page)
+await page.waitForTimeout(600)
+await shot('04-summary')
+result.summaryText = await page.locator('body').innerText()
 
 await page.getByRole('button', { name: /tree/i }).first().tap()
-await page.waitForTimeout(400)
-await shot('04-tree')
-
-const node = page.getByRole('button', { name: /scissors/i }).first()
-await node.tap()
-await page.waitForTimeout(300)
-await shot('05-node-panel')
+await page.waitForTimeout(600)
+await shot('05-tree')
+await page.getByRole('button', { name: /scissors/i }).first().tap()
+await page.waitForTimeout(600)
+await shot('06-node-selected')
 const buy = page.getByRole('button', { name: /buy/i }).first()
-const buyEnabled = (await buy.count()) ? await buy.isEnabled() : false
-if (buyEnabled) await buy.tap()
-await page.waitForTimeout(300)
-await shot('06-after-buy')
+result.buyEnabled = (await buy.count()) ? await buy.isEnabled() : false
+if (result.buyEnabled) await buy.tap()
+await page.waitForTimeout(800)
+await shot('07-after-buy')
 
 const saveBefore = await page.evaluate(() => localStorage.getItem('tinsel-rush-save'))
 await page.reload()
-await page.waitForTimeout(300)
-await shot('07-title-after-reload')
-const saveAfter = await page.evaluate(() => localStorage.getItem('tinsel-rush-save'))
+await page.waitForTimeout(600)
+await shot('08-title-after-reload')
+result.save = saveBefore
+result.savePersisted = saveBefore === (await page.evaluate(() => localStorage.getItem('tinsel-rush-save')))
 
-console.log(JSON.stringify({ taps, summaryText, buyEnabled, saveBefore, savePersisted: saveBefore === saveAfter, problems }, null, 2))
-await browser.close()
+await page.getByRole('button', { name: /start|continue/i }).first().tap()
+result.secondShiftTaps = await playShift(page)
+await page.waitForTimeout(800)
+await shot('09-second-summary')
+
+result.problems = problems
+result.video = await finish()
+console.log(JSON.stringify(result, null, 2))

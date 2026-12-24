@@ -7,6 +7,8 @@ interface Store {
   save: SaveData
   screen: Screen
   lastResult: ShiftResult | null
+  rotateHintDismissed: boolean
+  dismissRotateHint(): void
   go(screen: Screen): void
   finishShift(result: ShiftResult): void
   buyUpgrade(id: UpgradeId): void
@@ -17,6 +19,8 @@ export const useStore = create<Store>((set, get) => ({
   save: loadSave(),
   screen: 'title',
   lastResult: null,
+  rotateHintDismissed: false,
+  dismissRotateHint: () => set({ rotateHintDismissed: true }),
   go: (screen) => set({ screen }),
   finishShift: (result) => {
     const prev = get().save
