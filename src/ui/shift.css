@@ -181,6 +181,325 @@
   font-variant-numeric: tabular-nums;
 }
 
+.hud-extra {
+  display: none;
+}
+
+.hud-stats {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hud-stat {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px 0 7px;
+  color: #ffffff;
+  background: rgba(4, 34, 25, 0.92);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.hud-stat-taps {
+  border-color: rgba(63, 185, 255, 0.7);
+}
+
+.hud-stat-rate {
+  border-color: rgba(199, 125, 255, 0.7);
+}
+
+.hud-stat-icon {
+  flex: none;
+  font-size: 12px;
+  text-shadow: none;
+}
+
+.hud-stat-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hud-stat-value {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-elves {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 150px;
+  container-type: size;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(4, 34, 25, 0.35), rgba(4, 34, 25, 0.8));
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.hud-elves::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background: var(--candy-stripes);
+  opacity: 0.85;
+}
+
+.hud-elves > * {
+  --elf: clamp(22px, 44cqh, 50px);
+}
+
+.hud-elves-bubble {
+  position: absolute;
+  left: 5px;
+  bottom: calc(5px + var(--elf) * 1.14);
+  z-index: 1;
+  max-width: calc(100% - 10px);
+  padding: 3px 7px;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: 9px 9px 9px 2px;
+  font-family: var(--font-display);
+  font-size: clamp(10px, 11cqh, 11px);
+  font-weight: 800;
+  line-height: 1.1;
+  transform-origin: 0 100%;
+  animation: hud-elf-quip 3.6s ease-out both;
+}
+
+.hud-elves-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  padding: 0 4px;
+  font-size: var(--elf);
+  line-height: 1;
+}
+
+.hud-elves-swing {
+  position: absolute;
+  top: 0;
+  right: 16%;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  font-size: calc(var(--elf) * 0.52);
+  line-height: 1;
+  transform-origin: 50% 0;
+  animation: hud-elf-swing 2.6s ease-in-out infinite alternate;
+}
+
+.hud-elves-swing::before {
+  content: '';
+  width: 2px;
+  height: 0.4em;
+  background: var(--red-bright);
+}
+
+.hud-elves-swing span {
+  display: block;
+  margin-top: -0.08em;
+  transform: rotate(180deg);
+}
+
+@container (min-height: 118px) {
+  .hud-elves-swing {
+    display: flex;
+  }
+}
+
+.hud-elf {
+  position: relative;
+  display: block;
+}
+
+.hud-elf-body {
+  display: block;
+}
+
+.hud-elf-tipsy {
+  transform-origin: 50% 100%;
+  animation: hud-elf-sway 2.8s ease-in-out infinite;
+}
+
+.hud-elf-drink {
+  position: absolute;
+  right: -0.32em;
+  bottom: 0.2em;
+  font-size: 0.5em;
+  transform-origin: 50% 100%;
+  animation: hud-elf-slosh 1.4s ease-in-out infinite alternate;
+}
+
+.hud-elf-asleep .hud-elf-body {
+  transform-origin: 50% 62%;
+  transform: rotate(-90deg);
+  animation: hud-elf-snore 3.2s ease-in-out infinite;
+}
+
+.hud-elf-gift {
+  position: absolute;
+  right: -0.2em;
+  bottom: 0;
+  font-size: 0.56em;
+  transform: rotate(9deg);
+}
+
+.hud-elf-z {
+  position: absolute;
+  left: 0;
+  top: 0.1em;
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: 0.34em;
+  font-weight: 800;
+  opacity: 0;
+  animation: hud-elf-zzz 3.2s linear infinite;
+}
+
+.hud-elf-z2 {
+  animation-delay: 1.07s;
+}
+
+.hud-elf-z3 {
+  font-size: 0.42em;
+  animation-delay: 2.13s;
+}
+
+@keyframes hud-elf-sway {
+  0%,
+  100% {
+    transform: rotate(-12deg);
+  }
+  38% {
+    transform: rotate(11deg);
+  }
+  46% {
+    transform: rotate(9deg) translateY(-14%);
+  }
+  54% {
+    transform: rotate(12deg);
+  }
+  78% {
+    transform: rotate(-7deg);
+  }
+}
+
+@keyframes hud-elf-swing {
+  from {
+    transform: rotate(-15deg);
+  }
+  to {
+    transform: rotate(15deg);
+  }
+}
+
+@keyframes hud-elf-slosh {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(32deg);
+  }
+}
+
+@keyframes hud-elf-snore {
+  0%,
+  100% {
+    transform: rotate(-90deg) scale(1);
+  }
+  50% {
+    transform: rotate(-90deg) scale(1.08, 0.96);
+  }
+}
+
+@keyframes hud-elf-zzz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(1.3em, -2.2em) scale(1.3);
+  }
+}
+
+@keyframes hud-elf-quip {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  6% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  10%,
+  90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-elves-bubble,
+  .hud-elves-swing,
+  .hud-elf-tipsy,
+  .hud-elf-drink,
+  .hud-elf-asleep .hud-elf-body,
+  .hud-elf-z {
+    animation: none;
+  }
+
+  .hud-elf-z1 {
+    opacity: 0.9;
+    transform: translate(0.3em, -0.5em);
+  }
+
+  .hud-elf-z2 {
+    opacity: 0.7;
+    transform: translate(0.7em, -1.2em);
+  }
+
+  .hud-elf-z3 {
+    opacity: 0.5;
+    transform: translate(1.1em, -1.9em);
+  }
+}
+
 .shift-field {
   flex: 1 1 0;
   min-width: 0;
@@ -227,6 +546,35 @@
   .hud-counter {
     flex: none;
     height: 40px;
+  }
+
+  .hud-extra {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 3px;
+    overflow: hidden;
+    container: hud-extra / size;
+  }
+
+  @container hud-extra (max-height: 113px) {
+    .hud-elves {
+      display: none;
+    }
+  }
+
+  @container hud-extra (max-height: 51px) {
+    .hud-stats {
+      display: none;
+    }
+  }
+
+  @supports not (container-type: size) {
+    .hud-elves {
+      display: none;
+    }
   }
 
   .shift-field {

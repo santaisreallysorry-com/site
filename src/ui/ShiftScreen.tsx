@@ -14,6 +14,7 @@ const HUD_INTERVAL = 0.1
 const END_DELAY_MS = 1200
 const MAX_PIXEL_RATIO = 2
 const MAX_FRAME_SECONDS = 0.1
+const TAP_WINDOW_MS = 2000
 
 type DevWindow = Window & { __shift?: Shift; __speed?: number }
 
@@ -23,9 +24,18 @@ function devSpeed(): number {
   return typeof speed === 'number' && speed > 0 ? speed : 1
 }
 
-const EMPTY_HUD: HudData = { energy: 1, maxEnergy: 1, rush: 1, cheer: 0, canes: 0, wrapped: 0 }
+const EMPTY_HUD: HudData = {
+  energy: 1,
+  maxEnergy: 1,
+  rush: 1,
+  cheer: 0,
+  canes: 0,
+  wrapped: 0,
+  taps: 0,
+  tapRate: 0,
+}
 
-function snapshot(state: ShiftState): HudData {
+function snapshot(state: ShiftState, taps: number, tapRate: number): HudData {
   return {
     energy: state.energy,
     maxEnergy: state.maxEnergy,
@@ -33,6 +43,8 @@ function snapshot(state: ShiftState): HudData {
     cheer: state.cheer,
     canes: state.canes,
     wrapped: state.wrapped,
+    taps,
+    tapRate,
   }
 }
 
@@ -60,12 +72,20 @@ export default function ShiftScreen() {
     const shift = createShift(stats, mulberry32(Date.now()))
     shiftRef.current = shift
     if (import.meta.env.DEV) (window as DevWindow).__shift = shift
-    setHud(snapshot(shift.state))
+    setHud(snapshot(shift.state, 0, 0))
 
     let ending = false
     let endTimer: number | undefined
     let lastTime: number | undefined
     let hudClock = 0
+    let taps = 0
+    const tapTimes: number[] = []
+
+    const updateHud = () => {
+      const cutoff = performance.now() - TAP_WINDOW_MS
+      while (tapTimes.length > 0 && tapTimes[0] < cutoff) tapTimes.shift()
+      setHud(snapshot(shift.state, taps, tapTimes.length / (TAP_WINDOW_MS / 1000)))
+    }
 
     const renderer = createRenderer({
       miss: () => sfx.miss(),
@@ -103,7 +123,7 @@ export default function ShiftScreen() {
 
     const beginEnding = () => {
       ending = true
-      setHud(snapshot(shift.state))
+      updateHud()
       endTimer = window.setTimeout(() => {
         endTimer = undefined
         const state = shift.state
@@ -137,7 +157,7 @@ export default function ShiftScreen() {
       hudClock += elapsed
       if (hudClock >= HUD_INTERVAL) {
         hudClock = 0
-        setHud(snapshot(shift.state))
+        updateHud()
       }
     }
 
@@ -150,6 +170,8 @@ export default function ShiftScreen() {
       const x = ((event.clientX - rect.left) / rect.width) * FIELD_W
       const y = ((event.clientY - rect.top) / rect.height) * FIELD_H
       shift.tap(x, y)
+      taps += 1
+      tapTimes.push(performance.now())
       renderer.afterTap(shift.state)
     }
 
