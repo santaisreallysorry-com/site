@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useStore } from '../state/store'
+import HomeScreenTip from './HomeScreenTip'
 import Settings from './Settings'
+import { useHomeScreenTip } from './useHomeScreenTip'
 import './screens.css'
 
 const HOW_TO = [
@@ -14,11 +16,12 @@ export default function Title() {
   const save = useStore((s) => s.save)
   const go = useStore((s) => s.go)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const tip = useHomeScreenTip()
   const hasProgress = save.stats.shifts > 0 || save.cheer > 0 || save.canes > 0
 
   return (
     <div className="screen">
-      <div className="scr-body title-body">
+      <div className={tip.visible ? 'scr-body title-body has-tip' : 'scr-body title-body'}>
         <button
           type="button"
           className="title-gear"
@@ -41,6 +44,7 @@ export default function Title() {
             <circle cx="12" cy="12" r="5.6" fill="none" stroke="currentColor" strokeWidth="3.8" />
           </svg>
         </button>
+        {tip.visible && <HomeScreenTip onDismiss={tip.dismiss} />}
         <div className="title-head">
           <h1 className="title-name">
             <span className="title-name-top">Wrapping</span>{' '}

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#137250" />
+      <stop offset="1" stop-color="#0a4533" />
+    </radialGradient>
+  </defs>
+  <rect id="bg" width="512" height="512" rx="112" fill="url(#glow)" />
+  <g id="art">
+    <g fill="#fff5dc">
+      <circle cx="398" cy="112" r="9" opacity="0.9" />
+      <circle cx="436" cy="204" r="6" opacity="0.7" />
+      <circle cx="112" cy="128" r="7" opacity="0.75" />
+      <circle cx="420" cy="388" r="7" opacity="0.6" />
+      <circle cx="150" cy="430" r="5" opacity="0.6" />
+    </g>
+    <g fill="none" stroke="#fff5dc" stroke-width="16" stroke-linecap="round">
+      <path d="M52 262 H104" opacity="0.95" />
+      <path d="M76 310 H116" opacity="0.8" />
+      <path d="M44 358 H112" opacity="0.95" />
+    </g>
+    <g transform="rotate(7 264 262)">
+      <rect x="150" y="232" width="228" height="176" rx="20" fill="#e5202f" />
+      <rect x="150" y="232" width="228" height="30" fill="#0a4533" opacity="0.28" />
+      <rect x="240" y="232" width="48" height="176" fill="#ffcb2e" />
+      <rect x="132" y="184" width="264" height="62" rx="18" fill="#e5202f" />
+      <rect x="150" y="194" width="62" height="12" rx="6" fill="#fff5dc" opacity="0.55" />
+      <rect x="240" y="184" width="48" height="62" fill="#ffcb2e" />
+      <g id="loop">
+        <path d="M264 188 C244 124 164 96 144 134 C126 172 204 198 264 188 Z" fill="#ffcb2e" />
+        <path d="M238 172 C224 144 184 130 174 146 C166 162 204 176 238 172 Z" fill="#0a4533" />
+      </g>
+      <use href="#loop" transform="translate(528 0) scale(-1 1)" />
+      <rect x="240" y="158" width="48" height="44" rx="14" fill="#ffcb2e" />
+      <rect x="250" y="166" width="28" height="10" rx="5" fill="#fff5dc" opacity="0.7" />
+    </g>
+  </g>
+</svg>
