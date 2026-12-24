@@ -153,6 +153,18 @@ One versioned JSON object in local storage: currencies, node levels, lifetime st
 - `check/` is a separate unlinked page. It takes a score and a code and reports legit, mismatch or invalid, shows the record inside the code, warns about implausibly fast runs, and remembers codes already checked on that device.
 - The checksum key ships in the client, so this stops made-up scores but not someone who reads the source.
 
+## Phase 2: look, sound and story
+
+The game is now named Wrapping Rush and is hosted at santaisreallysorry.com.
+
+- **Paths:** the build goes to `dist/2026/` with relative asset paths, plus a redirect at `dist/index.html`. `/`, `/2026` and `/2026/` all reach the game; the check page is `/2026/check/`. The dev server serves under `/2026/` too.
+- **Opening card:** a letter from Santa, shown on first launch and reachable again from the title screen. The save remembers it was seen.
+- **Presents:** each starts as an item emoji and is visibly wrapped in stages as its wrap rises: box, closed box, paper, pattern, vertical ribbon, horizontal ribbon, bow. The remaining wrap stays on it as a number.
+- **Playfield:** everything is an emoji or a vector shape on the canvas. Presents wobble, pops throw confetti and sparkles, bright things glow, and the background is a festive workshop floor. Visual-only state lives in `src/render/`, not the engine.
+- **Sound:** synthesised with Web Audio in `src/audio/sfx.ts`, with no audio files. Settings has a sound switch.
+- **Theme:** a brighter palette across menus, HUD, tree and check page. The shift-over heading reads "You're too exhausted!".
+- **Tree:** pinch, wheel and button zoom, with a one-time hint once the tree outgrows the screen.
+
 ## Testing
 
 - Vitest for `stats`, `economy`, `engine` (taps, bursts, energy, pops, upgrade effects) and `save`.

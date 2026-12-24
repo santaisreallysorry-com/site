@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { createShift, FIELD_H, FIELD_W } from '../game/engine'
 import { mulberry32 } from '../game/rng'
 import { computeStats } from '../game/stats'
+import { sfx } from '../audio/sfx'
 import type { Shift, ShiftState } from '../game/types'
-import { drawShift } from '../render/renderer'
+import { createRenderer } from '../render/renderer'
 import { useStore } from '../state/store'
 import Hud, { type HudData } from './Hud'
 import { useNeedsRotate } from './useNeedsRotate'
 import './shift.css'
 
 const HUD_INTERVAL = 0.1
-const END_DELAY_MS = 600
+const END_DELAY_MS = 1200
+const MAX_PIXEL_RATIO = 2
 const MAX_FRAME_SECONDS = 0.1
 
 type DevWindow = Window & { __shift?: Shift; __speed?: number }
@@ -65,8 +67,19 @@ export default function ShiftScreen() {
     let lastTime: number | undefined
     let hudClock = 0
 
-    const draw = () => {
-      drawShift(ctx, shift.state, stats, canvas.width, canvas.height)
+    const renderer = createRenderer({
+      miss: () => sfx.miss(),
+      wrap: (progress) => sfx.wrap(progress),
+      crit: () => sfx.crit(),
+      stage: (stage) => sfx.stage(stage),
+      pop: (size) => sfx.pop(size),
+      energy: () => sfx.energy(),
+      cane: () => sfx.cane(),
+      exhausted: () => sfx.exhausted(),
+    })
+
+    const draw = (dt: number) => {
+      renderer.draw(ctx, shift.state, stats, canvas.width, canvas.height, dt)
     }
 
     const resize = () => {
@@ -76,7 +89,7 @@ export default function ShiftScreen() {
       const scale = Math.min(availableW / FIELD_W, availableH / FIELD_H)
       const cssW = Math.max(1, Math.floor(FIELD_W * scale))
       const cssH = Math.max(1, Math.floor(FIELD_H * scale))
-      const ratio = window.devicePixelRatio || 1
+      const ratio = Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1)
       const pixelW = Math.max(1, Math.round(cssW * ratio))
       const pixelH = Math.max(1, Math.round(cssH * ratio))
       canvas.style.width = `${cssW}px`
@@ -85,7 +98,7 @@ export default function ShiftScreen() {
         canvas.width = pixelW
         canvas.height = pixelH
       }
-      draw()
+      draw(0)
     }
 
     const beginEnding = () => {
@@ -115,7 +128,7 @@ export default function ShiftScreen() {
           remaining -= dt
         }
       }
-      draw()
+      draw(Math.min(MAX_FRAME_SECONDS, elapsed))
       if (ending) return
       if (shift.state.over) {
         beginEnding()
@@ -137,6 +150,7 @@ export default function ShiftScreen() {
       const x = ((event.clientX - rect.left) / rect.width) * FIELD_W
       const y = ((event.clientY - rect.top) / rect.height) * FIELD_H
       shift.tap(x, y)
+      renderer.afterTap(shift.state)
     }
 
     const onContextMenu = (event: Event) => {
