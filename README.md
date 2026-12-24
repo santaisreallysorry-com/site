@@ -11,4 +11,4 @@ npm run sim        # headless balance bot
 npm run sim:full   # plays the whole game in a browser and records a video
 ```
 
-Pushing to `main` deploys to GitHub Pages (Settings → Pages → Source: GitHub Actions).
+The site is published from the `gh-pages` branch: `CNAME`, a root redirect, last year's site in `2025/` and this game's build in `2026/`.
