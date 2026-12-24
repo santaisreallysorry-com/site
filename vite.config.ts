@@ -43,6 +43,7 @@ export default defineConfig(({ command }) => ({
       input: {
         main: page('./index.html'),
         check: page('./check/index.html'),
+        music: page('./music/index.html'),
       },
     },
   },

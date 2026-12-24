@@ -1,0 +1,173 @@
+:root {
+  --bg: #0a4533;
+  --bg-2: #0e5a41;
+  --panel: #137250;
+  --text: #fffaf0;
+  --muted: #cbe9d8;
+  --red: #e5202f;
+  --green: #27d86c;
+  --gold: #ffcb2e;
+  --red-bright: #ff5561;
+  --red-deep: #9c0b1e;
+  --green-deep: #073526;
+  --pink: #ff9aa5;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(120% 320px at 50% 0%, rgba(255, 220, 110, 0.3), transparent 70%) top / 100%
+      320px no-repeat,
+    linear-gradient(180deg, #15835b 0%, #0a4533 100%) top / 100% 560px no-repeat,
+    var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: transparent;
+}
+
+.jukebox {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+
+.jukebox h1 {
+  margin: 0 0 16px;
+  font-size: 26px;
+  color: var(--gold);
+  text-shadow: 0 2px 0 var(--red-deep);
+}
+
+.jukebox-bar {
+  position: sticky;
+  top: 8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  background: var(--bg-2);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 12px;
+  box-shadow:
+    0 4px 0 rgba(0, 0, 0, 0.25),
+    0 10px 20px rgba(0, 0, 0, 0.35);
+}
+
+.jukebox-status {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jukebox-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.jukebox-now {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.jukebox-status[data-playing='true'] .jukebox-now {
+  color: var(--gold);
+}
+
+.jukebox-stop,
+.jukebox-voice {
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 12px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.jukebox-stop {
+  flex: none;
+  font-size: 18px;
+  min-height: 48px;
+  padding: 0 22px;
+  background: linear-gradient(180deg, var(--red-bright) 0%, var(--red) 52%, #c9122a 100%);
+  box-shadow: 0 4px 0 var(--red-deep);
+}
+
+.jukebox-stop:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.jukebox-warning {
+  margin: 16px 0 0;
+  color: var(--gold);
+}
+
+.jukebox-songs {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.jukebox-song {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  background: var(--bg-2);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+}
+
+.jukebox-song[data-playing='true'] {
+  border-color: var(--gold);
+}
+
+.jukebox-song h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.jukebox-voices {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.jukebox-voice {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 4px;
+  font-size: 15px;
+  background: var(--panel);
+  box-shadow: 0 4px 0 var(--green-deep);
+}
+
+.jukebox-voice[aria-pressed='true'] {
+  color: var(--green-deep);
+  background: var(--gold);
+  border-color: var(--text);
+  text-shadow: none;
+}
+
+.jukebox-stop:focus-visible,
+.jukebox-voice:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}

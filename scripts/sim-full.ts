@@ -130,7 +130,9 @@ function measureNode(page: Page, id: UpgradeId) {
     if (!map || !node) return null
     const m = map.getBoundingClientRect()
     const n = node.getBoundingClientRect()
+    const onTop = document.elementFromPoint(n.left + n.width / 2, n.top + n.height / 2)
     return {
+      clear: !!onTop && node.contains(onTop),
       x: n.left + n.width / 2,
       y: n.top + n.height / 2,
       left: m.left,
@@ -150,14 +152,20 @@ async function selectNode(page: Page, id: UpgradeId): Promise<void> {
     if (!at) throw new Error(`Node ${id} is not on the tree`)
     if (at.selected) return
     const inView =
+      at.clear &&
       at.x >= at.left + NODE_MARGIN &&
       at.x <= at.right - NODE_MARGIN &&
       at.y >= at.top + NODE_MARGIN &&
       at.y <= at.bottom - NODE_MARGIN
     if (inView) {
       await page.touchscreen.tap(at.x, at.y)
-      await page.locator(`.is-selected[data-node="${id}"]`).waitFor()
-      return
+      const selected = await page
+        .locator(`.is-selected[data-node="${id}"]`)
+        .waitFor({ timeout: 1500 })
+        .then(() => true)
+        .catch(() => false)
+      if (selected) return
+      continue
     }
     const centreX = (at.left + at.right) / 2
     const centreY = (at.top + at.bottom) / 2
@@ -343,6 +351,7 @@ async function main(): Promise<boolean> {
       outcome = await Promise.race([run, stopped])
     } catch (error) {
       if (error !== browserFailed) problems.push(error instanceof Error ? error.message : String(error))
+      await page.screenshot({ path: join(ROOT, SHOTS, `${NAME}-failure.png`) }).catch(() => {})
     }
 
     const video = page.video()

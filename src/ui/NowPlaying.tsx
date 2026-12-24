@@ -11,6 +11,7 @@ export default function NowPlaying() {
   useEffect(
     () =>
       music.subscribe((name) => {
+        if (name === null) return
         setSong(name)
         setShown((n) => n + 1)
         setVisible(true)

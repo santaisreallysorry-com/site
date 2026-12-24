@@ -10,14 +10,23 @@ const BEHIND_LIMIT = 0.25
 const SKIP_DELAY = 0.2
 const FADE_SECONDS = 0.03
 
-type Voice = 'bells' | 'chip' | 'flute'
-const VOICES: Voice[] = ['bells', 'chip', 'flute']
+export type Voice = 'bells' | 'chip' | 'flute'
+export const VOICES: readonly Voice[] = ['bells', 'chip', 'flute']
+
+export interface Playing {
+  index: number
+  name: string
+  voice: Voice
+}
 
 export interface Music {
   start(): void
   next(): void
+  play(songIndex: number, voice: Voice): void
+  stop(): void
   nowPlaying(): string | null
-  subscribe(listener: (name: string) => void): () => void
+  playing(): Playing | null
+  subscribe(listener: (name: string | null) => void): () => void
 }
 
 type Source = Pick<SfxEngine, 'context' | 'output'>
@@ -80,7 +89,7 @@ function sleighBell(ctx: BaseAudioContext, out: AudioNode, at: number, accent: b
 
 export function createMusic(source: Source, random: () => number = Math.random): Music {
   const queue: number[] = []
-  const listeners = new Set<(name: string) => void>()
+  const listeners = new Set<(name: string | null) => void>()
   let bus: GainNode | null = null
   let songBus: GainNode | null = null
   let timer: ReturnType<typeof setInterval> | null = null
@@ -92,10 +101,15 @@ export function createMusic(source: Source, random: () => number = Math.random):
   let beat = 0
   let voice: Voice = 'bells'
   let last = -1
-  let name: string | null = null
+  let current: Playing | null = null
+  let single = false
 
-  const loadNext = (at: number) => {
-    const pick = nextSongIndex(SONGS.length, queue, last, random)
+  const announce = () => {
+    const name = current?.name ?? null
+    for (const listener of listeners) listener(name)
+  }
+
+  const load = (pick: number, picked: Voice, at: number, once: boolean) => {
     const song = SONGS[pick]
     last = pick
     notes = parseSong(song)
@@ -103,25 +117,58 @@ export function createMusic(source: Source, random: () => number = Math.random):
     beat = 0
     secondsPerBeat = 60 / song.bpm
     beatsPerBar = song.beatsPerBar
-    voice = VOICES[Math.floor(random() * VOICES.length)]
+    voice = picked
     nextTime = at
-    name = song.name
+    single = once
+    current = { index: pick, name: song.name, voice: picked }
     const ctx = source.context()
     if (ctx && bus) {
       songBus = ctx.createGain()
       songBus.connect(bus)
     }
-    for (const listener of listeners) listener(song.name)
+    announce()
+  }
+
+  const loadNext = (at: number) => {
+    const pick = nextSongIndex(SONGS.length, queue, last, random)
+    load(pick, VOICES[Math.floor(random() * VOICES.length)], at, false)
+  }
+
+  const halt = () => {
+    if (timer) clearInterval(timer)
+    timer = null
+    notes = []
+    index = 0
+    single = false
+    if (!current) return
+    current = null
+    announce()
+  }
+
+  const fade = (ctx: BaseAudioContext) => {
+    const old = songBus
+    if (!old) return
+    songBus = null
+    try {
+      old.gain.setTargetAtTime(0, ctx.currentTime, FADE_SECONDS)
+    } catch {
+      old.gain.value = 0
+    }
+    setTimeout(() => old.disconnect(), 400)
   }
 
   const tick = () => {
     const ctx = source.context()
     if (!ctx || !bus || !songBus || ctx.state !== 'running') return
     const now = ctx.currentTime
+    if (single && index >= notes.length) {
+      if (now >= nextTime) halt()
+      return
+    }
     if (nextTime < now - BEHIND_LIMIT) nextTime = now + 0.08
     while (nextTime < now + LOOKAHEAD) {
       if (index >= notes.length) {
-        loadNext(nextTime + GAP_SECONDS)
+        if (!single) loadNext(nextTime + GAP_SECONDS)
         break
       }
       const note = notes[index]
@@ -136,47 +183,60 @@ export function createMusic(source: Source, random: () => number = Math.random):
     }
   }
 
+  const ready = (): BaseAudioContext | null => {
+    const ctx = source.context()
+    const out = source.output()
+    if (!ctx || !out) return null
+    if (bus) return ctx
+    try {
+      bus = ctx.createGain()
+      bus.gain.value = MUSIC_GAIN
+      bus.connect(out)
+    } catch {
+      bus = null
+      return null
+    }
+    if (typeof document === 'undefined') return ctx
+    document.addEventListener('visibilitychange', () => {
+      const live = ctx as AudioContext
+      if (document.hidden) void live.suspend?.().catch(() => {})
+      else void live.resume?.().catch(() => {})
+    })
+    return ctx
+  }
+
   return {
     start() {
       if (timer) return
-      const ctx = source.context()
-      const out = source.output()
-      if (!ctx || !out) return
-      try {
-        bus = ctx.createGain()
-        bus.gain.value = MUSIC_GAIN
-        bus.connect(out)
-      } catch {
-        bus = null
-        return
-      }
+      const ctx = ready()
+      if (!ctx) return
       loadNext(ctx.currentTime + FIRST_DELAY)
       timer = setInterval(tick, TICK_MS)
-      if (typeof document === 'undefined') return
-      document.addEventListener('visibilitychange', () => {
-        const live = ctx as AudioContext
-        if (document.hidden) void live.suspend?.().catch(() => {})
-        else void live.resume?.().catch(() => {})
-      })
     },
     next() {
       const ctx = source.context()
       if (!timer || !ctx || !bus) return
-      const old = songBus
-      if (old) {
-        try {
-          old.gain.setTargetAtTime(0, ctx.currentTime, FADE_SECONDS)
-        } catch {
-          old.gain.value = 0
-        }
-        setTimeout(() => old.disconnect(), 400)
-      }
+      fade(ctx)
       loadNext(ctx.currentTime + SKIP_DELAY)
     },
-    nowPlaying: () => name,
+    play(songIndex, picked) {
+      if (!SONGS[songIndex] || !VOICES.includes(picked)) return
+      const ctx = ready()
+      if (!ctx) return
+      fade(ctx)
+      load(songIndex, picked, ctx.currentTime + SKIP_DELAY, true)
+      if (!timer) timer = setInterval(tick, TICK_MS)
+    },
+    stop() {
+      const ctx = source.context()
+      if (ctx) fade(ctx)
+      halt()
+    },
+    nowPlaying: () => current?.name ?? null,
+    playing: () => current,
     subscribe(listener) {
       listeners.add(listener)
-      if (name) listener(name)
+      if (current) listener(current.name)
       return () => {
         listeners.delete(listener)
       }
