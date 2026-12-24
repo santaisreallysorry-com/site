@@ -3,7 +3,7 @@ import { installMidiLibrary, type InstalledMidiLibrary, type MidiEntry } from '.
 import { VOICES, music, type Playing, type Voice } from '../audio/music'
 import { sfx } from '../audio/sfx'
 import { SONGS } from '../audio/songs'
-import { VOICE_LABELS, isPlaying, partRange, partSuffix, statusText } from './status'
+import { VOICE_LABELS, fileForPart, isPlaying, partRange, partSuffix, statusText } from './status'
 
 const PAGE_DEPTH = 1
 
@@ -48,12 +48,8 @@ function PartsTable({ entry }: { entry: MidiEntry }) {
         </table>
       </div>
       <p className="jukebox-hint">
-        To use another part, add its suffix before the extension, for example{' '}
-        <code>
-          {entry.name}
-          {partSuffix(entry.parts[0])}.mid
-        </code>
-        .
+        To use another part, rename the file with that part&rsquo;s suffix, for example{' '}
+        <code>{fileForPart(entry.file, entry.parts[0])}</code>.
       </p>
     </details>
   )

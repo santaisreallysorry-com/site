@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { VOICES } from '../audio/music'
-import { VOICE_LABELS, isPlaying, partRange, partSuffix, pitchName, statusText } from './status'
+import { VOICE_LABELS, fileForPart, isPlaying, partRange, partSuffix, pitchName, statusText } from './status'
 
 test('every voice has its own label', () => {
   const labels = VOICES.map((voice) => VOICE_LABELS[voice])
@@ -34,4 +34,7 @@ test('pitches, ranges and file-name suffixes are shown the way the owner types t
   expect(partRange({ low: 64, high: 64 })).toBe('E4')
   expect(partSuffix({ track: 5, channel: 3 })).toBe('.t5c3')
   expect(partSuffix({ track: 0, channel: 10 })).toBe('.t0c10')
+  expect(fileForPart('Some_Carol.mid', { track: 2, channel: 3 })).toBe('Some_Carol.t2c3.mid')
+  expect(fileForPart('Some Carol.t5.MIDI', { track: 0, channel: 4 })).toBe('Some Carol.t0c4.MIDI')
+  expect(fileForPart('Some Carol.t5c1.mid', { track: 5, channel: 2 })).toBe('Some Carol.t5c2.mid')
 })

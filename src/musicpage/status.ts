@@ -29,3 +29,9 @@ export function partRange(part: Pick<MidiPart, 'low' | 'high'>): string {
 export function partSuffix(part: Pick<MidiPart, 'track' | 'channel'>): string {
   return `.t${part.track}c${part.channel}`
 }
+
+export function fileForPart(file: string, part: Pick<MidiPart, 'track' | 'channel'>): string {
+  const extension = /\.midi?$/i.exec(file)?.[0] ?? '.mid'
+  const stem = file.replace(/\.midi?$/i, '').replace(/\.t\d+(c\d+)?$/i, '')
+  return `${stem}${partSuffix(part)}${extension}`
+}
